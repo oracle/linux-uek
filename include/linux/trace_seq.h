@@ -3,6 +3,7 @@
 #define _LINUX_TRACE_SEQ_H
 
 #include <linux/seq_buf.h>
+#include <linux/stddef.h>
 
 #include <asm/page.h>
 
@@ -12,9 +13,17 @@
  */
 
 struct trace_seq {
-	char			buffer[PAGE_SIZE];
-	struct seq_buf		seq;
-	int			full;
+	char	buffer[PAGE_SIZE];
+	/* Reuse seq_buf's retained readpos storage to preserve the layout. */
+	UEK_KABI_REPLACE(struct seq_buf seq, union {
+			struct seq_buf seq;
+			struct {
+			char __readpos_pad[offsetof(struct seq_buf,
+					uek_reserved_readpos)];
+			loff_t readpos;
+			};
+			})
+	int	full;
 };
 
 static inline void
@@ -22,6 +31,7 @@ trace_seq_init(struct trace_seq *s)
 {
 	seq_buf_init(&s->seq, s->buffer, PAGE_SIZE);
 	s->full = 0;
+	s->readpos = 0;
 }
 
 /**
