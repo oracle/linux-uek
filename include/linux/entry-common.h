@@ -167,12 +167,23 @@ static __always_inline bool syscall_enter_from_user_mode_work(struct pt_regs *re
  * throughout the function in which it is invoked. An inline would only make it
  * effective in the scope of the inline function.
  */
+/* Ksplice callers must retain the randomized stack allocation with _save(). */
+#ifndef CONFIG_KSPLICE
 #define enter_from_user_mode_randomize_stack(regs)			\
 do {									\
 	enter_from_user_mode(regs);					\
 	instrumentation_begin();					\
 	add_random_kstack_offset_irqsoff();				\
 	instrumentation_end();						\
+} while (0)
+#endif
+
+#define enter_from_user_mode_randomize_stack_save(regs, offset, ptr)       \
+do {                                                                         \
+	enter_from_user_mode(regs);                                           \
+	instrumentation_begin();                                             \
+	add_random_kstack_offset_irqsoff_save(offset, ptr);                  \
+	instrumentation_end();                                               \
 } while (0)
 
 /**
@@ -196,6 +207,7 @@ do {									\
  * Implemented as a macro to make stack randomization effective in the calling
  * scope.
  */
+#ifndef CONFIG_KSPLICE
 #define syscall_enter_from_user_mode_randomize_stack(regs, syscall)	\
 ({									\
 	enter_from_user_mode_randomize_stack(regs);			\
@@ -206,6 +218,17 @@ do {									\
 	instrumentation_end();						\
 									\
 	_ret;								\
+})
+#endif
+
+#define syscall_enter_from_user_mode_randomize_stack_save(regs, syscall, offset, ptr) \
+({                                                                         \
+	enter_from_user_mode_randomize_stack_save(regs, offset, ptr);       \
+	instrumentation_begin();                                             \
+	local_irq_enable();                                                   \
+	long _ret = syscall_enter_from_user_mode_work(regs, syscall);       \
+	instrumentation_end();                                               \
+	_ret;                                                                  \
 })
 
 /*

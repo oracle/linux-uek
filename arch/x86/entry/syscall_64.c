@@ -78,7 +78,13 @@ static __always_inline void do_syscall_x32(struct pt_regs *regs, unsigned long n
 /* Returns true to return using SYSRET, or false to use IRET */
 __visible noinstr bool do_syscall_64(struct pt_regs *regs, long nr)
 {
-	if (likely(syscall_enter_from_user_mode_randomize_stack(regs, &nr))) {
+#ifdef CONFIG_RANDOMIZE_KSTACK_OFFSET
+	u32 stack_offset;
+	u8 *stack_ptr;
+#endif
+
+	if (likely(syscall_enter_from_user_mode_randomize_stack_save(regs, &nr,
+								   stack_offset, stack_ptr))) {
 		instrumentation_begin();
 
 		if (!do_syscall_x64(regs, nr))
@@ -86,6 +92,12 @@ __visible noinstr bool do_syscall_64(struct pt_regs *regs, long nr)
 
 		instrumentation_end();
 	}
+#ifdef CONFIG_RANDOMIZE_KSTACK_OFFSET
+	if (static_branch_maybe(CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT,
+				&randomize_kstack_offset) &&
+	    (read_thread_flags() & _TIF_KSPLICE_FREEZING))
+		memset(stack_ptr, 0, stack_offset);
+#endif
 	syscall_exit_to_user_mode(regs);
 
 	/*

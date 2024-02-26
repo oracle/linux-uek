@@ -123,6 +123,10 @@ static __always_inline bool int80_is_external(void)
 __visible noinstr void do_int80_emulation(struct pt_regs *regs)
 {
 	long nr;
+#ifdef CONFIG_RANDOMIZE_KSTACK_OFFSET
+	u32 stack_offset;
+	u8 *stack_ptr;
+#endif
 
 	/* Kernel does not use INT $0x80! */
 	if (unlikely(!user_mode(regs))) {
@@ -136,7 +140,7 @@ __visible noinstr void do_int80_emulation(struct pt_regs *regs)
 	 * int80_is_external() below which calls into the APIC driver.
 	 * Identical for soft and external interrupts.
 	 */
-	enter_from_user_mode_randomize_stack(regs);
+	enter_from_user_mode_randomize_stack_save(regs, stack_offset, stack_ptr);
 
 	instrumentation_begin();
 
@@ -166,6 +170,12 @@ __visible noinstr void do_int80_emulation(struct pt_regs *regs)
 		do_syscall_32_irqs_on(regs, nr);
 
 	instrumentation_end();
+#ifdef CONFIG_RANDOMIZE_KSTACK_OFFSET
+	if (static_branch_maybe(CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT,
+				&randomize_kstack_offset) &&
+	    (read_thread_flags() & _TIF_KSPLICE_FREEZING))
+		memset(stack_ptr, 0, stack_offset);
+#endif
 	syscall_exit_to_user_mode(regs);
 }
 
@@ -203,8 +213,12 @@ __visible noinstr void do_int80_emulation(struct pt_regs *regs)
 DEFINE_FREDENTRY_RAW(int80_emulation)
 {
 	long nr;
+#ifdef CONFIG_RANDOMIZE_KSTACK_OFFSET
+	u32 stack_offset;
+	u8 *stack_ptr;
+#endif
 
-	enter_from_user_mode_randomize_stack(regs);
+	enter_from_user_mode_randomize_stack_save(regs, stack_offset, stack_ptr);
 
 	instrumentation_begin();
 	/*
@@ -228,6 +242,12 @@ DEFINE_FREDENTRY_RAW(int80_emulation)
 		do_syscall_32_irqs_on(regs, nr);
 
 	instrumentation_end();
+#ifdef CONFIG_RANDOMIZE_KSTACK_OFFSET
+	if (static_branch_maybe(CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT,
+				&randomize_kstack_offset) &&
+	    (read_thread_flags() & _TIF_KSPLICE_FREEZING))
+		memset(stack_ptr, 0, stack_offset);
+#endif
 	syscall_exit_to_user_mode(regs);
 }
 #endif /* CONFIG_X86_FRED */
@@ -238,19 +258,30 @@ DEFINE_FREDENTRY_RAW(int80_emulation)
 __visible noinstr void do_int80_syscall_32(struct pt_regs *regs)
 {
 	long nr = syscall_32_enter(regs);
+#ifdef CONFIG_RANDOMIZE_KSTACK_OFFSET
+	u32 stack_offset;
+	u8 *stack_ptr;
+#endif
 
 	/*
 	 * Subtlety here: if ptrace pokes something larger than 2^31-1 into
 	 * orig_ax, the int return value truncates it. This matches
 	 * the semantics of syscall_get_nr().
 	 */
-	if (likely(syscall_enter_from_user_mode_randomize_stack(regs, &nr))) {
+	if (likely(syscall_enter_from_user_mode_randomize_stack_save(regs, &nr,
+								   stack_offset, stack_ptr))) {
 		instrumentation_begin();
 
 		do_syscall_32_irqs_on(regs, nr);
 
 		instrumentation_end();
 	}
+#ifdef CONFIG_RANDOMIZE_KSTACK_OFFSET
+	if (static_branch_maybe(CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT,
+				&randomize_kstack_offset) &&
+	    (read_thread_flags() & _TIF_KSPLICE_FREEZING))
+		memset(stack_ptr, 0, stack_offset);
+#endif
 	syscall_exit_to_user_mode(regs);
 }
 #endif /* !CONFIG_IA32_EMULATION */
@@ -259,8 +290,12 @@ static noinstr bool __do_fast_syscall_32(struct pt_regs *regs)
 {
 	long nr = syscall_32_enter(regs);
 	int res;
+#ifdef CONFIG_RANDOMIZE_KSTACK_OFFSET
+	u32 stack_offset;
+	u8 *stack_ptr;
+#endif
 
-	enter_from_user_mode_randomize_stack(regs);
+	enter_from_user_mode_randomize_stack_save(regs, stack_offset, stack_ptr);
 
 	instrumentation_begin();
 	local_irq_enable();
@@ -291,6 +326,12 @@ static noinstr bool __do_fast_syscall_32(struct pt_regs *regs)
 		do_syscall_32_irqs_on(regs, nr);
 
 	instrumentation_end();
+#ifdef CONFIG_RANDOMIZE_KSTACK_OFFSET
+	if (static_branch_maybe(CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT,
+				&randomize_kstack_offset) &&
+	    (read_thread_flags() & _TIF_KSPLICE_FREEZING))
+		memset(stack_ptr, 0, stack_offset);
+#endif
 	syscall_exit_to_user_mode(regs);
 	return true;
 }

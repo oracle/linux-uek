@@ -77,12 +77,24 @@ static __always_inline u32 get_kstack_offset(void)
 	}								\
 } while (0)
 
+#define add_random_kstack_offset_save(offset, ptr) do {			\
+	if (static_branch_maybe(CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT,	\
+				&randomize_kstack_offset)) {		\
+		offset = KSTACK_OFFSET_MAX(get_kstack_offset());		\
+		ptr = __kstack_alloca(offset);				\
+		/* Keep allocation even after "ptr" loses scope. */	\
+		asm volatile("" :: "r"(ptr) : "memory");		\
+	}								\
+} while (0)
+
 /**
  * add_random_kstack_offset_irqsoff - Increase stack utilization by a random offset.
  *
  * This should be used in the syscall entry path after user registers have been
  * stored to the stack. Interrupts must be still disabled.
  */
+/* Ksplice callers must retain the allocation with _save(). */
+#ifndef CONFIG_KSPLICE
 #define add_random_kstack_offset_irqsoff()					\
 do {										\
 	lockdep_assert_irqs_disabled();						\
@@ -94,10 +106,26 @@ do {										\
 		asm volatile("" :: "r"(ptr) : "memory");			\
 	}									\
 } while (0)
+#endif
+
+#define add_random_kstack_offset_irqsoff_save(offset, ptr)                 \
+do {                                                                         \
+	lockdep_assert_irqs_disabled();                                        \
+	if (static_branch_maybe(CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT,       \
+				&randomize_kstack_offset)) {                         \
+		offset = KSTACK_OFFSET_MAX(prandom_u32_state(raw_cpu_ptr(&kstack_rnd_state))); \
+		ptr = __kstack_alloca(offset);                                     \
+		asm volatile("" :: "r"(ptr) : "memory");                         \
+	}                                                                        \
+} while (0)
 
 #else /* CONFIG_RANDOMIZE_KSTACK_OFFSET */
 #define add_random_kstack_offset()		do { } while (0)
+#define add_random_kstack_offset_save(offset, ptr)	do { } while (0)
+#ifndef CONFIG_KSPLICE
 #define add_random_kstack_offset_irqsoff()	do { } while (0)
+#endif
+#define add_random_kstack_offset_irqsoff_save(offset, ptr)	do { } while (0)
 #endif /* CONFIG_RANDOMIZE_KSTACK_OFFSET */
 
 #endif
