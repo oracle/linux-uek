@@ -222,6 +222,7 @@ modules-core:
 - ixgbevf
 - khazad
 - lib80211
+- libaesgcm
 - libarc4
 - libceph
 - libchacha
