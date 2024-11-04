@@ -342,8 +342,8 @@ struct pmu {
 	 * PMU scope
 	 */
 	unsigned int			scope;
+	UEK_KABI_DEPRECATE(int __percpu *, pmu_disable_count)
 
-	int __percpu			*pmu_disable_count;
 	struct perf_cpu_pmu_context __percpu *cpu_pmu_context;
 	atomic_t			exclusive_cnt; /* < 0: cpu; > 0: tsk */
 	int				task_ctx_nr;
@@ -1027,6 +1027,7 @@ struct perf_cpu_pmu_context {
 	struct hrtimer			hrtimer;
 	ktime_t				hrtimer_interval;
 	unsigned int			hrtimer_active;
+	UEK_KABI_FILL_HOLE(int pmu_disable_count)
 };
 
 /**
