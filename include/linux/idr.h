@@ -136,7 +136,7 @@ struct __class_idr {
 DEFINE_CLASS(idr_alloc, struct __class_idr,
 	     if (_T.id >= 0) idr_remove(_T.idr, _T.id),
 	     ((struct __class_idr){
-	     	.idr = idr,
+		.idr = idr,
 		.id = idr_alloc(idr, ptr, start, end, gfp),
 	     }),
 	     struct idr *idr, void *ptr, int start, int end, gfp_t gfp);
