@@ -139,7 +139,6 @@ modules-core:
 - fuse
 - garp
 - geneve
-- gf128mul
 - gnss
 - grace
 - gre
@@ -222,7 +221,6 @@ modules-core:
 - ixgbevf
 - khazad
 - lib80211
-- libaesgcm
 - libarc4
 - libceph
 - libchacha
@@ -555,6 +553,7 @@ modules-core:
 - cppc_cpufreq
 - crct10dif-ce
 - fwctl
+- gf128mul
 - ghash-ce
 - mstflint_access
 - poly1305-neon
