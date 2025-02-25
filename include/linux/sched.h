@@ -1505,7 +1505,11 @@ struct task_struct {
 	UEK_KABI_RESERVE(6)
 	UEK_KABI_RESERVE(7)
 #endif
+#ifdef CONFIG_DETECT_HUNG_TASK_BLOCKER
+	UEK_KABI_USE(8, struct mutex *blocker_mutex)
+#else
 	UEK_KABI_RESERVE(8)
+#endif
 	UEK_KABI_RESERVE(9)
 	UEK_KABI_RESERVE(10)
 
