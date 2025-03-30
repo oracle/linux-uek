@@ -829,7 +829,7 @@ struct cgroup_subsys {
 	 */
 	unsigned int depends_on;
 
-	UEK_KABI_RESERVE(1)
+	UEK_KABI_USE(1, void (*css_killed)(struct cgroup_subsys_state *css))
 	UEK_KABI_RESERVE(2)
 	UEK_KABI_RESERVE(3)
 	UEK_KABI_RESERVE(4)
