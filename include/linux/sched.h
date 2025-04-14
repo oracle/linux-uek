@@ -1506,7 +1506,11 @@ struct task_struct {
 	UEK_KABI_RESERVE(7)
 #endif
 #ifdef CONFIG_DETECT_HUNG_TASK_BLOCKER
-	UEK_KABI_USE(8, struct mutex *blocker_mutex)
+	/*
+	 * Encoded lock address causing task block (lower 2 bits = type from
+	 * <linux/hung_task.h>). Accessed via hung_task_*() helpers.
+	 */
+	UEK_KABI_USE(8, unsigned long blocker)
 #else
 	UEK_KABI_RESERVE(8)
 #endif
