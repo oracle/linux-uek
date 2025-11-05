@@ -144,6 +144,7 @@ static const struct nla_policy bond_policy[IFLA_BOND_MAX + 1] = {
 	[IFLA_BOND_COUPLED_CONTROL]	= { .type = NLA_U8 },
 	[IFLA_BOND_BROADCAST_NEIGH]	= { .type = NLA_U8 },
 	[IFLA_BOND_LACP_STRICT]		= { .type = NLA_U8 },
+	[IFLA_BOND_ARP_ALLSLAVES]	= { .type = NLA_U8 },
 };
 
 static const struct nla_policy bond_slave_policy[IFLA_BOND_SLAVE_MAX + 1] = {
@@ -610,6 +611,22 @@ static int bond_changelink(struct net_device *bond_dev, struct nlattr *tb[],
 			return err;
 	}
 
+	if (data[IFLA_BOND_ARP_ALLSLAVES]) {
+		int arp_allslaves = nla_get_u8(data[IFLA_BOND_ARP_ALLSLAVES]);
+
+		if (arp_allslaves && miimon) {
+			NL_SET_ERR_MSG_ATTR(extack, data[IFLA_BOND_ARP_ALLSLAVES],
+					    "ARP monitoring cannot be used with MII monitoring");
+			return -EINVAL;
+		}
+
+		bond_opt_initval(&newval, arp_allslaves);
+		err = __bond_opt_set(bond, BOND_OPT_ARP_ALLSLAVES, &newval,
+				     data[IFLA_BOND_ARP_ALLSLAVES], extack);
+		if (err)
+			return err;
+	}
+
 	return 0;
 }
 
@@ -683,6 +700,7 @@ static size_t bond_get_size(const struct net_device *bond_dev)
 		nla_total_size(sizeof(u8)) +	/* IFLA_BOND_COUPLED_CONTROL */
 		nla_total_size(sizeof(u8)) +	/* IFLA_BOND_BROADCAST_NEIGH */
 		nla_total_size(sizeof(u8)) +	/* IFLA_BOND_LACP_STRICT */
+		nla_total_size(sizeof(u8)) +	/* IFLA_BOND_ARP_ALLSLAVES */
 		0;
 }
 
@@ -862,6 +880,10 @@ static int bond_fill_info(struct sk_buff *skb,
 
 	if (nla_put_u8(skb, IFLA_BOND_LACP_STRICT,
 		       READ_ONCE(bond->params.lacp_strict)))
+		goto nla_put_failure;
+
+	if (nla_put_u8(skb, IFLA_BOND_ARP_ALLSLAVES,
+		       READ_ONCE(bond->params.arp_allslaves)))
 		goto nla_put_failure;
 
 	if (mode == BOND_MODE_8023AD) {
