@@ -1783,6 +1783,7 @@ __latent_entropy int dup_mmap(struct mm_struct *mm, struct mm_struct *oldmm)
 
 		vma_start_write(tmp);
 		vma_clear_flags_mask(tmp, VMA_LOCKED_MASK);
+		vma_clear_flags(tmp, VMA_EXEC_KEEP_BIT);
 		/*
 		 * Copy/update hugetlb private vma information.
 		 */
