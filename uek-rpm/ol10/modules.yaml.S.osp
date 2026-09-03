@@ -265,6 +265,8 @@ modules-core:
 - aquantia
 - ar5523
 - arcfb
+- ar_pmbus_core
+- arista-fan-cpld
 - arcmsr
 - arcnet
 - arc-rawmode
@@ -294,6 +296,7 @@ modules-core:
 - async_tx
 - async_xor
 - at24
+- atda38740
 - at25
 - at76c50x-usb
 - at803x
