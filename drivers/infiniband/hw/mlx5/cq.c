@@ -1142,12 +1142,16 @@ int mlx5_ib_pre_destroy_cq(struct ib_cq *cq)
 {
 	struct mlx5_ib_dev *dev = to_mdev(cq->device);
 	struct mlx5_ib_cq *mcq = to_mcq(cq);
+
+	if (!cq->uobject)
+		cancel_work_sync(&mcq->notify_work);
+
 #ifndef WITHOUT_ORACLE_EXTENSIONS
 	int ret;
 
 	ret = mlx5_core_destroy_cq(dev->mdev, &mcq->mcq);
 	if (ret)
-	        return ret;
+		return ret;
 
 	mlx5_comp_eqn_put_low(dev->mdev, mcq->mcq.eq);
 	return 0;
