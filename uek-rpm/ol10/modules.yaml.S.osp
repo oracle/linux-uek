@@ -263,9 +263,6 @@ modules-core:
 - aqc111
 - aquacomputer_d5next
 - aquantia
-- ar5523
-- arcfb
-- ar_pmbus_core
 - arista-fan-cpld
 - arcmsr
 - arcnet
@@ -296,7 +293,6 @@ modules-core:
 - async_tx
 - async_xor
 - at24
-- atda38740
 - at25
 - at76c50x-usb
 - at803x
