@@ -1536,6 +1536,7 @@ struct bpf_prog_aux {
 	UEK_KABI_DEPRECATE(bool, is_extended)
 	UEK_KABI_FILL_HOLE(bool changes_pkt_data)
 	UEK_KABI_FILL_HOLE(u16 freplace_link_cnt)
+	UEK_KABI_FILL_HOLE(bool sleepable_async_cb)
 	u64 prog_array_member_cnt; /* counts how many times as member of prog_array */
 	struct mutex ext_mutex; /* mutex for freplace_link_cnt and prog_array_member_cnt */
 	struct bpf_arena *arena;
@@ -1640,6 +1641,15 @@ struct bpf_prog {
 		DECLARE_FLEX_ARRAY(struct bpf_insn, insnsi);
 	};
 };
+
+/*
+ * Does the program, or a callback of it, run under RCU Tasks Trace protection
+ * only, outside of any RCU read side critical section?
+ */
+static inline bool bpf_prog_runs_sleepable(const struct bpf_prog *prog)
+{
+	return prog->sleepable || prog->aux->sleepable_async_cb;
+}
 
 struct bpf_array_aux {
 	/* Programs with direct jumps into programs part of this array. */
