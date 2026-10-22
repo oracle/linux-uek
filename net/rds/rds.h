@@ -384,6 +384,7 @@ struct rds_conn_path {
 	time64_t		cp_connection_backoff_start;
 
 	struct completion	*cp_shutdown_final;
+	unsigned long		cp_up_or_down_timer_granularity_max;
 };
 
 struct rds_conn_ha_changed_work {
@@ -1294,41 +1295,75 @@ static inline void rds_clear_shutdown_pending_work_bit(struct rds_conn_path *cp)
 /* sysctl.c */
 extern unsigned long rds_sysctl_reconnect_max_jiffies;
 
+static inline unsigned long rds_timer_wheel_granularity_max(unsigned long delay)
+{
+	/* The timer-wheel can be late by up to 12.5%.
+	 * We round that up to 20%, to avoid border conditions.
+	 * See file "kernel/time/timer.c" for details.
+	 */
+	return delay / 5;
+}
+
 static inline bool rds_cond_queue_reconnect_work(struct rds_conn_path *cp, unsigned long delay)
 {
-	unsigned long mod_delay = max(delay,
-				      msecs_to_jiffies(rds_sysctl_reconnect_max_jiffies));
+	long new_delay, old_delay;
+	bool needs_timer_adjustment, earlier_deadline;
 
 	smp_rmb(); /* Pairs with smp_mb() in rds_conn_destroy() */
 	if (!cp->cp_conn->c_destroy_in_prog &&
 	    !test_and_set_bit(RDS_RECONNECT_PENDING, &cp->cp_flags)) {
 		rds_conn_get(cp->cp_conn);
+		cp->cp_up_or_down_timer_granularity_max = rds_timer_wheel_granularity_max(delay);
 		if (!rds_queue_delayed_work(cp, cp->cp_wq, &cp->cp_up_or_down_w,
 					    delay, "reconnect work")) {
 			rds_conn_put(cp->cp_conn);
 			return false;
 		}
 		return true;
-	} else if (!cp->cp_conn->c_destroy_in_prog &&
-		   !test_bit(RDS_SHUTDOWN_WORK_QUEUED, &cp->cp_flags) &&
-		   (cp->cp_up_or_down_w.timer.expires > 0) &&
-		   (cp->cp_up_or_down_w.timer.expires < KTIME_MAX) &&
-		   time_after(cp->cp_up_or_down_w.timer.expires,
-			      jiffies + mod_delay)) {
-		/* mod_delayed_work due to an immediate sendmsg()
-		 * by always allowing shortening the delay,
-		 * if the existing reconnect timer expires later
-		 * than reconnect_max_delay_ms (1s).
-		 */
-		rds_conn_get(cp->cp_conn); /* newly queued */
-		if (rds_mod_delayed_work(cp, cp->cp_wq, &cp->cp_up_or_down_w,
-					 mod_delay, "reconnect work"))
-			rds_conn_put(cp->cp_conn); /* modified existing w */
-
-		return true;
-	} else {
-		return false;
 	}
+
+	/* don't modify an existing armed timer to anything shorter than
+	 * rds_sysctl_reconnect_max_jiffies (typically 1 second).
+	 */
+	new_delay = max(delay,
+			msecs_to_jiffies(rds_sysctl_reconnect_max_jiffies));
+
+	/* call rds_mod_delayed_work() if there's any chance
+	 * we might miss the "new_delay" deadline,
+	 * including timer-wheel inaccuracies.
+	 */
+	needs_timer_adjustment =
+		!cp->cp_conn->c_destroy_in_prog &&
+		!test_bit(RDS_SHUTDOWN_WORK_QUEUED, &cp->cp_flags) &&
+		timer_pending(&cp->cp_up_or_down_w.timer) &&
+		cp->cp_up_or_down_w.timer.expires > 0 &&
+		cp->cp_up_or_down_w.timer.expires < KTIME_MAX &&
+		time_after(cp->cp_up_or_down_w.timer.expires +
+			   cp->cp_up_or_down_timer_granularity_max,
+			   jiffies + new_delay);
+
+	/* but we return only true, if the nominal deadline shifted
+	 * towards an earlier point in time:
+	 * i.e. if this function would have done anything
+	 *      if we actually had a precise timer.
+	 */
+	old_delay = max_t(long, cp->cp_up_or_down_w.timer.expires - jiffies, 0);
+	earlier_deadline =
+		needs_timer_adjustment &&
+		new_delay < old_delay;
+
+	if (needs_timer_adjustment) {
+		/* we only shorten timeouts, never extend them */
+		if (new_delay > old_delay)
+			new_delay = old_delay;
+		rds_conn_get(cp->cp_conn); /* newly queued */
+		cp->cp_up_or_down_timer_granularity_max = rds_timer_wheel_granularity_max(new_delay);
+		if (rds_mod_delayed_work(cp, cp->cp_wq, &cp->cp_up_or_down_w,
+					 new_delay, "reconnect work"))
+			rds_conn_put(cp->cp_conn); /* modified existing w */
+	}
+
+	return earlier_deadline;
 }
 
 static inline void
