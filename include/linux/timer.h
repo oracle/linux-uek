@@ -195,6 +195,11 @@ static inline int timer_delete_sync(struct timer_list *timer)
        return del_timer_sync(timer);
 }
 
+static inline int timer_shutdown_sync(struct timer_list *timer)
+{
+	return del_timer_sync(timer);
+}
+
 #define del_singleshot_timer_sync(t) del_timer_sync(t)
 
 extern void init_timers(void);
