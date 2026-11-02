@@ -508,7 +508,7 @@ abort:
 static void myri10ge_dummy_rdma(struct myri10ge_priv *mgp, int enable)
 {
 	char __iomem *submit;
-	__be32 buf[16] __attribute__ ((__aligned__(8)));
+	__be32 buf[16] __attribute__ ((__aligned__(8))) = { 0 };
 	u32 dma_low, dma_high;
 	int i;
 
@@ -713,7 +713,7 @@ static int myri10ge_get_firmware_capabilities(struct myri10ge_priv *mgp)
 static int myri10ge_load_firmware(struct myri10ge_priv *mgp, int adopt)
 {
 	char __iomem *submit;
-	__be32 buf[16] __attribute__ ((__aligned__(8)));
+	__be32 buf[16] __attribute__ ((__aligned__(8))) = { 0 };
 	u32 dma_low, dma_high, size;
 	int status, i;
 
