@@ -74,7 +74,7 @@ Summary: Oracle Unbreakable Enterprise Kernel Release
 %define stable_base %(echo $((%{stable_update} - 1)))
 %endif
 %endif
-%define rpmversion 7.3.%{base_sublevel}%{?stablerev}
+%define uekrpm_version 7.3.%{base_sublevel}%{?stablerev}
 
 ## The not-released-kernel case ##
 %else
@@ -85,7 +85,7 @@ Summary: Oracle Unbreakable Enterprise Kernel Release
 # The git snapshot level
 %define gitrev 0
 # Set rpm version accordingly
-%define rpmversion 7.3.%{upstream_sublevel}
+%define uekrpm_version 7.3.%{upstream_sublevel}
 %endif
 # Nb: The above rcrev and gitrev values automagically define Patch00 and Patch01 below.
 
@@ -213,7 +213,7 @@ Summary: Oracle Unbreakable Enterprise Kernel Release
 
 %define pkg_release 1%{?dist}uek%{?buildid}
 
-%define KVERREL %{rpmversion}-%{pkg_release}.%{_target_cpu}
+%define KVERREL %{uekrpm_version}-%{pkg_release}.%{_target_cpu}
 
 %if !%{debugbuildsenabled}
 %define with_debug 0
@@ -399,7 +399,7 @@ Name: kernel%{?variant}
 Group: System Environment/Kernel
 License: GPLv2
 URL: http://www.kernel.org/
-Version: %{rpmversion}
+Version: %{uekrpm_version}
 Release: %{pkg_release}
 # DO NOT CHANGE THE 'ExclusiveArch' LINE TO TEMPORARILY EXCLUDE AN ARCHITECTURE BUILD.
 # SET %%nobuildarches (ABOVE) INSTEAD
@@ -679,16 +679,16 @@ kernel-gcov includes the gcov graph and source files for gcov coverage collectio
 # macros defined above.
 #
 %define kernel_reqprovconf \
-Provides: %{name} = %{rpmversion}-%{pkg_release}\
-Provides: %{variant_name} = %{rpmversion}-%{pkg_release}\
-Provides: %{variant_name}-%{_target_cpu} = %{rpmversion}-%{pkg_release}%{?1:.%{1}}\
+Provides: %{name} = %{uekrpm_version}-%{pkg_release}\
+Provides: %{variant_name} = %{uekrpm_version}-%{pkg_release}\
+Provides: %{variant_name}-%{_target_cpu} = %{uekrpm_version}-%{pkg_release}%{?1:.%{1}}\
 Provides: %{variant_name}-uname-r = %{KVERREL}%{?1:.%{1}}\
 Provides: %{name}-drm = 4.3.0\
 Provides: %{name}-drm-nouveau = 12\
 Provides: %{name}-modeset = 1\
 Provides: oracleasm = 2.0.5\
 %ifarch aarch64\
-Provides: kernel = %{rpmversion}-%{pkg_release}\
+Provides: kernel = %{uekrpm_version}-%{pkg_release}\
 Provides: kernel-uname-r = %{KVERREL}%{?1:.%{1}}\
 %endif\
 Requires: %{variant_name}-modules-core-uname-r = %{KVERREL}%{?1:.%{1}}\
@@ -1772,7 +1772,7 @@ cd linux-%{version}-%{release}
 
 %if %{with_doc}
 # copy the output files
-docdir=$RPM_BUILD_ROOT%{_datadir}/doc/kernel%{variant}-doc-%{rpmversion}
+docdir=$RPM_BUILD_ROOT%{_datadir}/doc/kernel%{variant}-doc-%{uekrpm_version}
 mkdir -p $docdir
 cp -a Documentation/output/* $docdir
 %endif
@@ -2174,8 +2174,8 @@ fi
 %if %{with_doc}
 %files doc
 %defattr(-,root,root)
-%{_datadir}/doc/kernel%{variant}-doc-%{rpmversion}/*
-%dir %{_datadir}/doc/kernel%{variant}-doc-%{rpmversion}
+%{_datadir}/doc/kernel%{variant}-doc-%{uekrpm_version}/*
+%dir %{_datadir}/doc/kernel%{variant}-doc-%{uekrpm_version}
 %endif
 
 # This is image_install_path on an arch where that includes ELF files,

@@ -158,16 +158,16 @@ Summary: Oracle Unbreakable Enterprise Kernel Release
 # Additional options for user-friendly one-off kernel building:
 #
 # Only build the base kernel (--with baseonly):
-%define with_baseonly   %{?_with_baseonly:     1} %{?!_with_baseonly:    0}
+%define with_baseonly   %{?_with_baseonly:     1} %{?!_with_baseonly:     0}
 
 # Only build the 64k page size kernel (--with 64konly):
-%define with_64konly    %{?_with_64konly:      1} %{?!_with_64konly:     0}
+%define with_64konly    %{?_with_64konly:      1} %{?!_with_64konly:      0}
 
 # Only build the embedded kernel (--with embeddedonly)
 %define with_embeddedonly %{?_with_embeddedonly: 1} %{?!_with_embeddedonly: 0}
 
 # should we do C=1 builds with sparse
-%define with_sparse     %{?_with_sparse:       1} %{?!_with_sparse:      0}
+%define with_sparse     %{?_with_sparse:       1} %{?!_with_sparse:       0}
 
 # Set debugbuildsenabled to 1 for production (build separate debug kernels)
 #  and 0 for rawhide (all kernels are debug kernels).
@@ -1993,7 +1993,7 @@ touch %{_localstatedir}/lib/rpm-state/%{name}/installing_core_%{KVERREL}%{?-v:.%
 
 #
 # This macro defines a %%postun script for a kernel package.
-#      %%kernel_variant_postun [-o] <subpackage> [-v <subpackage>]
+#      %%kernel_variant_postun [-o]  [-v <subpackage>]
 # -o flag omits the hyphen preceding <subpackage> in the package name
 #
 %define kernel_variant_postun(ov:) \
