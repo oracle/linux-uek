@@ -121,6 +121,10 @@ Summary: Oracle Unbreakable Enterprise Kernel Release
 #build kernel with 4k & 64k page size for aarch64
 %define with_64k_ps %{?_with_64k_ps: %{_with_64k_ps}} %{?!_with_64k_ps: 0}
 %define with_64k_ps_debug %{?_with_64k_ps_debug: %{_with_64k_ps_debug}} %{?!_with_64k_ps_debug: 0}
+
+# build an embedded kernel
+#%%define with_embeddedXX %{?_without_embedded: 0} %{?!_without_embedded: 1}
+
 # verbose build, i.e. no silent rules and V=1
 %define with_verbose %{?_with_verbose:        1} %{?!_with_verbose:      0}
 
@@ -158,6 +162,9 @@ Summary: Oracle Unbreakable Enterprise Kernel Release
 
 # Only build the 64k page size kernel (--with 64konly):
 %define with_64konly    %{?_with_64konly:      1} %{?!_with_64konly:      0}
+
+# Only build the embedded kernel (--with embeddedonly)
+%define with_embeddedonly %{?_with_embeddedonly: 1} %{?!_with_embeddedonly: 0}
 
 # should we do C=1 builds with sparse
 %define with_sparse     %{?_with_sparse:       1} %{?!_with_sparse:       0}
@@ -324,8 +331,19 @@ Summary: Oracle Unbreakable Enterprise Kernel Release
 %define with_bpftool 0
 %define with_tools 0
 %else
+%if %{with_embeddedonly}
+%define with_up 0
+%define with_container 0
+%define with_64k_ps 0
+%define with_64k_ps_debug 0
+%define with_debug 0
+%define with_headers 0
+%define with_bpftool 0
+%define with_tools 0
+%else
 %define with_headers 1
 %define with_bpftool 1
+%endif
 %endif
 %endif
 
@@ -775,9 +793,10 @@ This package provides less commonly used kernel modules for the %{variant_name}-
 #
 # This macro creates a kernel%%{?variant}-<subpackage>-modules package.
 #       %%kernel_modules_package [-o] <subpackage>
+# -e flag denotes embedded kernels, skips the dependency on linux-firmware
 # -o flag omits the hyphen preceding <subpackage> in the package name
 #
-%define kernel_modules_package(o) \
+%define kernel_modules_package(eo) \
 %define variant_name kernel%{?variant}%{?1:%{!-o:-}%{1}}\
 %package -n %{variant_name}-modules\
 Summary: kernel modules to match the %{variant_name}-core kernel\
@@ -788,7 +807,9 @@ Provides: installonlypkg(%{installonly_variant_name}-modules)\
 Provides: %{variant_name}-modules-uname-r = %{KVERREL}%{?1:.%{1}}\
 Requires: %{variant_name}-uname-r = %{KVERREL}%{?1:.%{1}}\
 Requires: %{variant_name}-modules-core-uname-r = %{KVERREL}%{?1:.%{1}}\
+%if 0%{!?-e:1}\
 Requires: linux-firmware >= 999:20250203-999.38.git0fd450ee\
+%endif\
 AutoReq: no\
 AutoProv: yes\
 %description -n %{variant_name}-modules\
@@ -798,9 +819,10 @@ This package provides commonly used kernel modules for the %{variant_name}-core 
 #
 # This macro creates a kernel%%{?variant}-<subpackage>-modules-core package.
 #       %%kernel_modules_core_package [-o] <subpackage>
+# -e flag denotes embedded kernels, skips the dependency on linux-firmware
 # -o flag omits the hyphen preceding <subpackage> in the package name
 #
-%define kernel_modules_core_package(o) \
+%define kernel_modules_core_package(eo) \
 %define variant_name kernel%{?variant}%{?1:%{!-o:-}%{1}}\
 %package -n %{variant_name}-modules-core\
 Summary: Core kernel modules to match the %{variant_name}-core kernel\
@@ -810,7 +832,9 @@ Provides: %{variant_name}-modules-core = %{version}-%{release}%{?1:.%{1}}\
 Provides: installonlypkg(%{installonly_variant_name}-modules-core)\
 Provides: %{variant_name}-modules-core-uname-r = %{KVERREL}%{?1:.%{1}}\
 Requires: %{variant_name}-core-uname-r = %{KVERREL}%{?1:.%{1}}\
+%if 0%{!?-e:1}\
 Requires: linux-firmware-core >= 999:20250203-999.38.git0fd450ee\
+%endif\
 Requires: libdnf >= 0.69.0-6.0.2\
 AutoReq: no\
 AutoProv: yes\
@@ -840,9 +864,10 @@ The meta-package for the %{1} kernel.\
 # This macro creates a kernel%%{?variant}-<subpackage> and its -devel and -debuginfo too.
 #       %%define variant_summary The Linux kernel compiled for <configuration>
 #       %%kernel_variant_package [-o] <subpackage>
+# -e flag denotes embedded kernels, skips the dependency on linux-firmware
 # -o flag omits the hyphen preceding <subpackage> in the package name
 #
-%define kernel_variant_package(o) \
+%define kernel_variant_package(eo) \
 %define variant_name kernel%{?variant}%{?1:%{!-o:-}%{1}}\
 %package -n %{variant_name}-core\
 Summary: %{variant_summary}\
@@ -859,8 +884,8 @@ Provides: kernel-ueknano = %{KVERREL}%{?1:.%{1}}\
 %{expand:%%kernel_meta_package %{-o:%{-o}} %{?1:%{1}}}\
 %endif\
 %{expand:%%kernel_devel_package %{-o:%{-o}} %{?1:%{1}}}\
-%{expand:%%kernel_modules_package %{-o:%{-o}} %{?1:%{1}}}\
-%{expand:%%kernel_modules_core_package %{-o:%{-o}} %{?1:%{1}}}\
+%{expand:%%kernel_modules_package %{?-e:-e} %{-o:%{-o}} %{?1:%{1}}}\
+%{expand:%%kernel_modules_core_package %{?-e:-e} %{-o:%{-o}} %{?1:%{1}}}\
 %{expand:%%kernel_modules_extra_package %{-o:%{-o}} -s extra %{?1:%{1}}}\
 %{expand:%%kernel_modules_extra_package %{-o:%{-o}} -s desktop %{?1:%{1}}}\
 %{expand:%%kernel_modules_extra_package %{-o:%{-o}} -s deprecated %{?1:%{1}}}\
@@ -1214,7 +1239,7 @@ BuildKernel() {
     %_sourcedir/kabitool -s Module.symvers -o $RPM_BUILD_ROOT/kernel-$KernelVer-kabideps
 
 %if %{with kabichk}
-    if [ "$Flavour" != "64k" ] && [ "$Flavour" != "64kdebug" ]; then
+    if [ "$Flavour" != "64k" ] && [ "$Flavour" != "64kdebug" ] && [ "$Flavour" != "debug" ]; then
        # Create symbol type data which can be used to introspect kABI breakages
        python3 $RPM_SOURCE_DIR/kabi collect . -o Symtypes.build
 
