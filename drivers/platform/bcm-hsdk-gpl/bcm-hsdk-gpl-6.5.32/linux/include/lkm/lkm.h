@@ -112,8 +112,13 @@
 #define timer_context_t unsigned long
 #else
 #define timer_context_t struct timer_list *
+#ifdef timer_container_of
+#define timer_arg(var, context, timer_fieldname) \
+    timer_container_of(var, context, timer_fieldname)
+#else
 #define timer_arg(var, context, timer_fieldname) \
     from_timer(var, context, timer_fieldname)
+#endif
 #endif
 
 #ifndef setup_timer

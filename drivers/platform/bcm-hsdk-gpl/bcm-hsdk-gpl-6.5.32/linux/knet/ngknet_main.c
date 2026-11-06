@@ -1811,7 +1811,7 @@ ngknet_ndev_init(ngknet_netif_t *netif, struct net_device **nd)
 
     /* Network device name */
     if (netif->name[0] != '\0') {
-        strncpy(ndev->name, netif->name, IFNAMSIZ - 1);
+        strscpy_pad(ndev->name, netif->name, sizeof(ndev->name));
     }
 
     /* Set the device MAC address */

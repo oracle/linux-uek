@@ -24,6 +24,7 @@
 #include <lkm/ngknet_ioctl.h>
 #include "ngknet_main.h"
 #include "ngknet_extra.h"
+#include "ngknet_procfs.h"
 
 extern struct ngknet_dev ngknet_devices[];
 

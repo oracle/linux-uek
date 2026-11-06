@@ -632,7 +632,11 @@ ngknet_rx_rate_limit_init(struct ngknet_dev *devs)
 void
 ngknet_rx_rate_limit_cleanup(void)
 {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,2,0)
+    timer_delete_sync(&rl_ctrl.timer);
+#else
     del_timer_sync(&rl_ctrl.timer);
+#endif
 }
 
 int

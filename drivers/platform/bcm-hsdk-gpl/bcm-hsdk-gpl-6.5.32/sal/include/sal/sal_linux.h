@@ -88,7 +88,13 @@
 #define sal_strcpy strcpy
 #endif
 #ifndef sal_strncpy
-#define sal_strncpy strncpy
+static inline char *
+sal_linux_strncpy(char *dest, const char *src, size_t cnt)
+{
+    memcpy_and_pad(dest, cnt, src, strnlen(src, cnt), 0);
+    return dest;
+}
+#define sal_strncpy sal_linux_strncpy
 #endif
 #ifndef sal_strlen
 #define sal_strlen strlen

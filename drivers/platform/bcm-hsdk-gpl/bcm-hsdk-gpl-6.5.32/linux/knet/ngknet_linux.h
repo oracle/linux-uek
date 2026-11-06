@@ -27,6 +27,7 @@
 #include <linux/skbuff.h>
 #include <linux/kthread.h>
 #include <linux/netdevice.h>
+#include <linux/string.h>
 
 /*!
  * Kernel abstraction
@@ -256,7 +257,8 @@ sal_memcpy(void *dest, const void *src, size_t cnt)
 static inline char *
 sal_strncpy(char *dest, const char *src, size_t cnt)
 {
-    return strncpy(dest, src, cnt);
+    memcpy_and_pad(dest, cnt, src, strnlen(src, cnt), 0);
+    return dest;
 }
 
 /*!
