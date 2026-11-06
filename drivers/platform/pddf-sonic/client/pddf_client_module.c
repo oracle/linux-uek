@@ -29,6 +29,7 @@
 #include <linux/dmi.h>
 #include <linux/kobject.h>
 #include <linux/hashtable.h>
+#include <linux/string.h>
 #include "pddf_client_defs.h"
 
 
@@ -153,6 +154,7 @@ EXPORT_SYMBOL(show_pddf_data);
 ssize_t store_pddf_data(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
     int ret = 0, num = 0;
+    size_t len;
 
 
     PDDF_ATTR *ptr = (PDDF_ATTR *)da;
@@ -160,8 +162,13 @@ ssize_t store_pddf_data(struct device *dev, struct device_attribute *da, const c
     switch(ptr->type)
     {
         case PDDF_CHAR:
-            strncpy(ptr->addr, buf, strlen(buf)-1); // to discard newline char form buf
-            ptr->addr[strlen(buf)-1] = '\0';
+            len = strnlen(buf, count);
+            if (len && buf[len - 1] == '\n')
+                len--;
+            if (ptr->len <= 0 || len >= ptr->len)
+                return -E2BIG;
+            memcpy(ptr->addr, buf, len);
+            ptr->addr[len] = '\0';
             break;
         case PDDF_UCHAR:
             ret = kstrtoint(buf,10,&num);

@@ -19,6 +19,14 @@
 
 #include <linux/bitops.h>
 #include <linux/regulator/driver.h>
+#include <linux/version.h>
+
+/* Symbol namespaces became string literals in Linux 6.13. */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0)
+#define NH_PMBUS_NS "PMBUS"
+#else
+#define NH_PMBUS_NS PMBUS
+#endif
 
 /*
  * Registers

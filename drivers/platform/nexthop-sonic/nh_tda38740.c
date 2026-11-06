@@ -22,8 +22,6 @@
 #include <linux/version.h>
 #include "nh_pmbus.h"
 
-MODULE_IMPORT_NS(PMBUS);
-
 #define TDA38725_IC_DEVICE_ID "\x92"
 #define TDA38725A_IC_DEVICE_ID "\xA9"
 #define TDA38740_IC_DEVICE_ID "\x84"
@@ -292,4 +290,4 @@ MODULE_AUTHOR("Ashish Yadav <Ashish.Yadav@infineon.com>");
 MODULE_AUTHOR("Nexthop Systems Inc.");
 MODULE_DESCRIPTION("PMBus driver for Infineon IPOL/DMC");
 MODULE_LICENSE("GPL");
-MODULE_IMPORT_NS(PMBUS);
+MODULE_IMPORT_NS(NH_PMBUS_NS);

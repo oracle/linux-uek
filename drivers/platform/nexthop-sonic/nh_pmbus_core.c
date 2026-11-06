@@ -28,6 +28,7 @@
 #include <linux/of.h>
 #include <linux/thermal.h>
 #include <linux/version.h>
+#include <linux/string.h>
 #include "nh_pmbus.h"
 
 /*
@@ -174,7 +175,7 @@ void nh_pmbus_clear_cache(struct i2c_client *client)
 	for (sensor = data->sensors; sensor; sensor = sensor->next)
 		sensor->data = -ENODATA;
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_clear_cache, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_clear_cache, NH_PMBUS_NS);
 
 void nh_pmbus_set_update(struct i2c_client *client, u8 reg, bool update)
 {
@@ -185,7 +186,7 @@ void nh_pmbus_set_update(struct i2c_client *client, u8 reg, bool update)
 		if (sensor->reg == reg)
 			sensor->update = update;
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_set_update, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_set_update, NH_PMBUS_NS);
 
 int nh_pmbus_set_page(struct i2c_client *client, int page, int phase)
 {
@@ -221,7 +222,7 @@ int nh_pmbus_set_page(struct i2c_client *client, int page, int phase)
 
 	return 0;
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_set_page, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_set_page, NH_PMBUS_NS);
 
 int nh_pmbus_write_byte(struct i2c_client *client, int page, u8 value)
 {
@@ -233,7 +234,7 @@ int nh_pmbus_write_byte(struct i2c_client *client, int page, u8 value)
 
 	return i2c_smbus_write_byte(client, value);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_write_byte, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_write_byte, NH_PMBUS_NS);
 
 /*
  * _pmbus_write_byte() is similar to pmbus_write_byte(), but checks if
@@ -264,7 +265,7 @@ int nh_pmbus_write_word_data(struct i2c_client *client, int page, u8 reg,
 
 	return i2c_smbus_write_word_data(client, reg, word);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_write_word_data, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_write_word_data, NH_PMBUS_NS);
 
 
 static int pmbus_write_virt_reg(struct i2c_client *client, int page, int reg,
@@ -370,7 +371,7 @@ int nh_pmbus_update_fan(struct i2c_client *client, int page, int id,
 	return _pmbus_write_word_data(client, page,
 				      pmbus_fan_command_registers[id], command);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_update_fan, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_update_fan, NH_PMBUS_NS);
 
 int nh_pmbus_read_word_data(struct i2c_client *client, int page, int phase, u8 reg)
 {
@@ -382,7 +383,7 @@ int nh_pmbus_read_word_data(struct i2c_client *client, int page, int phase, u8 r
 
 	return i2c_smbus_read_word_data(client, reg);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_read_word_data, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_read_word_data, NH_PMBUS_NS);
 
 static int pmbus_read_virt_reg(struct i2c_client *client, int page, int reg)
 {
@@ -441,7 +442,7 @@ int nh_pmbus_read_byte_data(struct i2c_client *client, int page, u8 reg)
 
 	return i2c_smbus_read_byte_data(client, reg);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_read_byte_data, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_read_byte_data, NH_PMBUS_NS);
 
 int nh_pmbus_write_byte_data(struct i2c_client *client, int page, u8 reg, u8 value)
 {
@@ -453,7 +454,7 @@ int nh_pmbus_write_byte_data(struct i2c_client *client, int page, u8 reg, u8 val
 
 	return i2c_smbus_write_byte_data(client, reg, value);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_write_byte_data, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_write_byte_data, NH_PMBUS_NS);
 
 int nh_pmbus_update_byte_data(struct i2c_client *client, int page, u8 reg,
 			   u8 mask, u8 value)
@@ -472,7 +473,7 @@ int nh_pmbus_update_byte_data(struct i2c_client *client, int page, u8 reg,
 
 	return rv;
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_update_byte_data, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_update_byte_data, NH_PMBUS_NS);
 
 static int pmbus_read_block_data(struct i2c_client *client, int page, u8 reg,
 				 char *data_buf)
@@ -539,14 +540,14 @@ int nh_pmbus_get_fan_rate_device(struct i2c_client *client, int page, int id,
 {
 	return pmbus_get_fan_rate(client, page, id, mode, false);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_get_fan_rate_device, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_get_fan_rate_device, NH_PMBUS_NS);
 
 int nh_pmbus_get_fan_rate_cached(struct i2c_client *client, int page, int id,
 			      enum pmbus_fan_mode mode)
 {
 	return pmbus_get_fan_rate(client, page, id, mode, true);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_get_fan_rate_cached, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_get_fan_rate_cached, NH_PMBUS_NS);
 
 static void pmbus_clear_fault_page(struct i2c_client *client, int page)
 {
@@ -561,7 +562,7 @@ void nh_pmbus_clear_faults(struct i2c_client *client)
 	for (i = 0; i < data->info->pages; i++)
 		pmbus_clear_fault_page(client, i);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_clear_faults, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_clear_faults, NH_PMBUS_NS);
 
 static int pmbus_check_status_cml(struct i2c_client *client)
 {
@@ -615,13 +616,13 @@ bool nh_pmbus_check_byte_register(struct i2c_client *client, int page, int reg)
 {
 	return pmbus_check_register(client, _pmbus_read_byte_data, page, reg);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_check_byte_register, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_check_byte_register, NH_PMBUS_NS);
 
 bool nh_pmbus_check_word_register(struct i2c_client *client, int page, int reg)
 {
 	return pmbus_check_register(client, __pmbus_read_word_data, page, reg);
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_check_word_register, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_check_word_register, NH_PMBUS_NS);
 
 static bool __maybe_unused pmbus_check_block_register(struct i2c_client *client,
 						      int page, int reg)
@@ -645,7 +646,7 @@ const struct pmbus_driver_info *nh_pmbus_get_driver_info(struct i2c_client *clie
 
 	return data->info;
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_get_driver_info, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_get_driver_info, NH_PMBUS_NS);
 
 static int pmbus_get_status(struct i2c_client *client, int page, int reg)
 {
@@ -1443,8 +1444,7 @@ static int pmbus_add_label(struct pmbus_data *data,
 	snprintf(label->name, sizeof(label->name), "%s%d_label", name, seq);
 	if (!index) {
 		if (phase == 0xff)
-			strncpy(label->label, lstring,
-				sizeof(label->label) - 1);
+			strscpy(label->label, lstring, sizeof(label->label));
 		else
 			snprintf(label->label, sizeof(label->label), "%s.%d",
 				 lstring, phase);
@@ -3046,7 +3046,7 @@ const struct regulator_ops nh_pmbus_regulator_ops = {
 	.set_voltage = pmbus_regulator_set_voltage,
 	.list_voltage = pmbus_regulator_list_voltage,
 };
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_regulator_ops, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_regulator_ops, NH_PMBUS_NS);
 
 static int pmbus_regulator_register(struct pmbus_data *data)
 {
@@ -3177,7 +3177,7 @@ int nh_pmbus_do_probe(struct i2c_client *client, struct pmbus_driver_info *info)
 
 	return 0;
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_do_probe, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_do_probe, NH_PMBUS_NS);
 
 struct dentry *nh_pmbus_get_debugfs_dir(struct i2c_client *client)
 {
@@ -3185,7 +3185,7 @@ struct dentry *nh_pmbus_get_debugfs_dir(struct i2c_client *client)
 
 	return data->debugfs;
 }
-EXPORT_SYMBOL_NS_GPL(nh_pmbus_get_debugfs_dir, PMBUS);
+EXPORT_SYMBOL_NS_GPL(nh_pmbus_get_debugfs_dir, NH_PMBUS_NS);
 
 static int __init pmbus_core_init(void)
 {

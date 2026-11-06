@@ -17,6 +17,7 @@
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/platform_device.h>
+#include <linux/version.h>
 
 #include "pddf_client_defs.h"
 #include "pddf_multifpgapci_defs.h"
@@ -79,11 +80,13 @@ exit:
 	return status;
 }
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 17, 0)
 static void pddf_multifpgapci_gpio_set(struct gpio_chip *chip,
 				       unsigned int offset, int value)
 {
 	pddf_multifpgapci_gpio_set_internal(chip, offset, value);
 }
+#endif
 
 static int pddf_multifpgapci_gpio_direction_input(struct gpio_chip *chip,
 						  unsigned offset)
@@ -108,7 +111,11 @@ static const struct gpio_chip template_chip = {
 	.direction_output = pddf_multifpgapci_gpio_direction_output,
 	.get_direction = pddf_multifpgapci_gpio_get_direction,
 	.get = pddf_multifpgapci_gpio_get,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 17, 0)
+	.set = pddf_multifpgapci_gpio_set_internal,
+#else
 	.set = pddf_multifpgapci_gpio_set,
+#endif
 	.base = -1,
 };
 

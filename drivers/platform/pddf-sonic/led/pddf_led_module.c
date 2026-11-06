@@ -412,12 +412,18 @@ ssize_t show_pddf_data(struct device *dev, struct device_attribute *da,
 ssize_t store_pddf_data(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
     int ret = 0, num = 0;
+    size_t len;
     struct pddf_data_attribute *ptr = (struct pddf_data_attribute *)da;
     switch (ptr->type)
     {
         case PDDF_CHAR:
-            strncpy(ptr->addr, buf, strlen(buf)-1); // to discard newline char form buf
-            ptr->addr[strlen(buf)-1] = '\0';
+            len = strnlen(buf, count);
+            if (len && buf[len - 1] == '\n')
+                len--;
+            if (ptr->len <= 0 || len >= ptr->len)
+                return -E2BIG;
+            memcpy(ptr->addr, buf, len);
+            ptr->addr[len] = '\0';
 #if DEBUG
             pddf_dbg(LED, KERN_ERR "[ WRITE ] ATTR PTR [%s] PDDF_CHAR  VALUE:%s\n",
                 ptr->dev_attr.attr.name, ptr->addr);
@@ -716,13 +722,19 @@ ssize_t store_config_data(struct device *dev, struct device_attribute *da, const
 ssize_t store_bits_data(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
     int len = 0, num1 = 0, num2 = 0, i=0, rc1=0, rc2=0;
+    size_t bits_len;
     unsigned int mask = 0xFFFFFFFF;
     char *pptr=NULL;
     char bits[NAME_SIZE];
     struct pddf_data_attribute *ptr = (struct pddf_data_attribute *)da;
     MASK_BITS* bits_ptr=(MASK_BITS*)(ptr->addr);
-    strncpy(bits_ptr->bits, buf, strlen(buf)-1); // to discard newline char form buf
-    bits_ptr->bits[strlen(buf)-1] = '\0';
+    bits_len = strnlen(buf, count);
+    if (bits_len && buf[bits_len - 1] == '\n')
+        bits_len--;
+    if (bits_len >= sizeof(bits_ptr->bits))
+        return -E2BIG;
+    memcpy(bits_ptr->bits, buf, bits_len);
+    bits_ptr->bits[bits_len] = '\0';
     if((pptr=strstr(buf,":")) != NULL) {
         len = pptr-buf;
         sprintf(bits, buf);

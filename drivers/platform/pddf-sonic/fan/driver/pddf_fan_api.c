@@ -1190,7 +1190,7 @@ ssize_t fan_show_string(struct device *dev, struct device_attribute *da, char *b
             temp_buf[usr_data->len-1] = '\0';
         }
 
-        strncpy(attr_info->val.strval, temp_buf, usr_data->len);
+        strscpy_pad(attr_info->val.strval, temp_buf, usr_data->len);
 
         attr_info->last_updated = jiffies;
         attr_info->valid = 1;
