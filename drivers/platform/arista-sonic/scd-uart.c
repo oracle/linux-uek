@@ -301,7 +301,7 @@ static enum hrtimer_restart scd_uart_port_timer_callback(struct hrtimer *timer)
       spin_unlock(&sp->port.lock);
    }
    scd_uart_receive_chars(&sp->port);
-   hrtimer_forward(timer, timer->base->get_time(), scd_uart_poll_interval(sp));
+   hrtimer_forward_now(timer, scd_uart_poll_interval(sp));
    return HRTIMER_RESTART;
 }
 
@@ -318,8 +318,13 @@ static int scd_uart_startup(struct uart_port *port)
 
    scd_uart_flush_rx_queue(&sp->port);
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0)
+   hrtimer_setup(&sp->timer, scd_uart_port_timer_callback,
+                 CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+#else
    hrtimer_init(&sp->timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
    sp->timer.function = scd_uart_port_timer_callback;
+#endif
    hrtimer_start(&sp->timer, sp->poll_interval, HRTIMER_MODE_REL);
 
    return 0;

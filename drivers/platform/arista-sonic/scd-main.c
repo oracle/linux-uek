@@ -24,6 +24,7 @@
 #include <linux/pci.h>
 #include <linux/gpio.h>
 #include <linux/stat.h>
+#include <linux/string.h>
 
 #include "scd.h"
 #include "scd-attrs.h"
@@ -504,7 +505,7 @@ static ssize_t parse_new_object(struct scd_context *ctx, const char *buf,
       return -EINVAL;
    }
 
-   strncpy(tmp, buf, count);
+   memcpy(tmp, buf, count);
    tmp[count] = 0;
    tok = strsep(&ptr, " ");
    if (!tok)
@@ -598,7 +599,7 @@ static ssize_t parse_smbus_tweak(struct scd_context *ctx, const char *buf,
       return -EINVAL;
    }
 
-   strncpy(buf_copy, buf, count);
+   memcpy(buf_copy, buf, count);
    buf_copy[count] = 0;
 
    PARSE_INT_OR_RETURN(&ptr, tmp, u16, &bus);

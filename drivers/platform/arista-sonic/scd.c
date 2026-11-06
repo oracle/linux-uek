@@ -194,6 +194,7 @@ struct scd_dev_priv {
 
    int lpc_device;
    int lpc_vendor;
+   struct bin_attribute *lpc_res_attr;
 
    // SCD watchdog NMI delivered through GPIO
    unsigned long nmi_port_io_p;
@@ -1892,7 +1893,7 @@ scd_lpc_enable(struct pci_dev *pdev)
    struct bin_attribute *res_attr = NULL;
    int rc = 0;
 
-   if (pdev->res_attr[0]) {
+   if (priv->lpc_res_attr) {
       dev_err(&pdev->dev, "Resources already attached at %d\n", 0);
       return -EINVAL;
    }
@@ -1933,7 +1934,7 @@ scd_lpc_enable(struct pci_dev *pdev)
       dev_err(&pdev->dev, "sysfs resource0 creation failed %d\n", rc);
       goto cleanup;
    }
-   pdev->res_attr[0] = res_attr;
+   priv->lpc_res_attr = res_attr;
    return rc;
 
 cleanup:
@@ -1955,10 +1956,10 @@ scd_lpc_disable(struct pci_dev *pdev)
 {
    struct scd_dev_priv *priv = pci_get_drvdata(pdev);
 
-   if (pdev->res_attr[0]) {
-      sysfs_remove_bin_file(&pdev->dev.kobj, pdev->res_attr[0]);
-      kfree(pdev->res_attr[0]);
-      pdev->res_attr[0] = NULL;
+   if (priv->lpc_res_attr) {
+      sysfs_remove_bin_file(&pdev->dev.kobj, priv->lpc_res_attr);
+      kfree(priv->lpc_res_attr);
+      priv->lpc_res_attr = NULL;
    }
 
    if (priv->mem) {
