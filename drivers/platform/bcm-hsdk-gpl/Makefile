@@ -24,7 +24,7 @@ $(obj)/generated/include/bcmcnet/bcmcnet_buff.h: $(bcm_hsdk_root)/linux/knet/ngk
 ccflags-y += \
 	-UNGKNET_NETIF_MAX -DNGKNET_NETIF_MAX=1056 \
 	-UNGKNET_FILTER_MAX -DNGKNET_FILTER_MAX=1025 \
-	-DSAL_LINUX -DKPMD -DNGKNET_XDP_NATIVE \
+	-DSAL_LINUX -DKPMD \
 	-I$(obj)/generated/include \
 	-I$(bcm_hsdk_root)/shr/include \
 	-I$(bcm_hsdk_root)/sal/include \

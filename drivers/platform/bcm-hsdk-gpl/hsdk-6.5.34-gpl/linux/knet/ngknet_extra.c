@@ -174,12 +174,12 @@ ngknet_filter_match(struct ngknet_dev *dev, int chan_id, void *frame,
     }
 
     pkb = (struct pkt_buf *)frame;
-    oob = &pkb->data;
+    oob = pkb->data;
 
     memcpy(&scratch.data.b[0],
            &oob[filt->oob_data_offset], filt->oob_data_size);
     memcpy(&scratch.data.b[filt->oob_data_size],
-           &pkb->data + pkb->pkh.meta_len + filt->pkt_data_offset,
+           pkb->data + pkb->pkh.meta_len + filt->pkt_data_offset,
            filt->pkt_data_size);
     wsize = NGKNET_BYTES2WORDS(filt->oob_data_size + filt->pkt_data_size);
     for (idx = 0; idx < wsize; idx++) {

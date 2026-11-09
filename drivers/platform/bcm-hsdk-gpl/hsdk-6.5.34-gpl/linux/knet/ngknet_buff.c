@@ -52,9 +52,9 @@
  * always 0 for modern LT devices.
  */
 #define RX_BUFF_RSV(pbuf)   (PDMA_RXB_RESV + pbuf->adj)
-#define RX_BUFF_DMA(pbuf)   (&pbuf->pkb->data + pbuf->adj)
+#define RX_BUFF_DMA(pbuf)   (pbuf->pkb->data + pbuf->adj)
 #define TX_META_LEN(pbuf)   (pbuf->adj ? 0 : pbuf->pkb->pkh.meta_len)
-#define TX_BUFF_DMA(pbuf)   (&pbuf->pkb->data + \
+#define TX_BUFF_DMA(pbuf)   (pbuf->pkb->data + \
                              (pbuf->adj ? pbuf->pkb->pkh.meta_len : 0))
 
 #define NGKNET_RX_DMA_ATTR  (DMA_ATTR_SKIP_CPU_SYNC | DMA_ATTR_WEAK_ORDERING)

@@ -428,7 +428,7 @@ cmicr_pdma_rx_vring_process(struct pdma_hw *hw, struct pdma_rx_queue *rxq,
     /* Copy descriptor and packet to vring */
     buf_addr = BUS_TO_DMA_HI(RX_DCB_ADDR_HIf_GET(vring[vrxq->curr]));
     buf_addr = buf_addr << 32 | RX_DCB_ADDR_LOf_GET(vring[vrxq->curr]);
-    sal_memcpy(dev->sys_p2v(dev, buf_addr), &pbuf->pkb->data,
+    sal_memcpy(dev->sys_p2v(dev, buf_addr), pbuf->pkb->data,
                pkh->meta_len + pkh->data_len);
     RX_DCB_STATUS_SET(vring[vrxq->curr], RX_DCB_STATUS_GET(ring[rxq->curr]));
 

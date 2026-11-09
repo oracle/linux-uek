@@ -341,7 +341,7 @@ cmicd_pdma_rx_vring_process(struct pdma_hw *hw, struct pdma_rx_queue *rxq,
 
     /* Copy descriptor and packet to vring */
     sal_memcpy(dev->sys_p2v(dev, (uint64_t)vring[vrxq->curr].addr),
-               &pbuf->pkb->data + pkh->meta_len, pkh->data_len);
+               pbuf->pkb->data + pkh->meta_len, pkh->data_len);
     sal_memcpy(&vring[vrxq->curr].md, &ring[rxq->curr].md,
                sizeof(((struct rx_metadata *)0)->data));
     vring[vrxq->curr].md.status = ring[rxq->curr].md.status;
@@ -497,7 +497,7 @@ cmicd_pdma_rx_ring_clean(struct pdma_hw *hw, struct pdma_rx_queue *rxq, int budg
             pkh->meta_len = pbuf->adj;
             pkh->queue_id = rxq->queue_id;
             pkh->attrs = CMICD_DESC_STAT_FLAGS(stat);
-            sal_memcpy(&pbuf->pkb->data, &ring[curr].md, sizeof(struct rx_metadata));
+            sal_memcpy(pbuf->pkb->data, &ring[curr].md, sizeof(struct rx_metadata));
 
             /* Send up the packet */
             rv = dev->pkt_recv(dev, rxq->queue_id, (void *)pbuf->skb);
@@ -914,7 +914,7 @@ cmicd_pdma_pkt_xmit(struct pdma_hw *hw, struct pdma_tx_queue *txq, void *buf)
         flags |= pkh->attrs & PDMA_TX_PURGE_PKT ? CMICD_DESC_TX_PURGE_PKT : 0;
         cmicd_tx_desc_config(&ring[curr], addr, pbuf->len, flags);
         if (pkh->meta_len) {
-            sal_memcpy(&ring[curr].md, &pbuf->pkb->data, sizeof(ring->md.data));
+            sal_memcpy(&ring[curr].md, pbuf->pkb->data, sizeof(ring->md.data));
         }
     }
 

@@ -100,7 +100,7 @@ struct pkt_buf {
     struct pkt_hdr pkh;
 
     /*! Packet data */
-    uint8_t data;
+    uint8_t data[];
 };
 
 /*!
