@@ -290,10 +290,11 @@ void kvm_recalculate_apic_map(struct kvm *kvm)
 				x2apic_id <= new->max_apic_id)
 			new->phys_map[x2apic_id] = apic;
 		/*
-		 * ... xAPIC ID of VCPUs with APIC ID > 0xff will wrap-around,
-		 * prevent them from masking VCPUs with APIC ID <= 0xff.
+		 * ... xAPIC IDs of vCPUs with APIC IDs > 0xff wrap around.
+		 * Prefer the vCPU whose ID matches the non-truncated xAPIC ID.
 		 */
-		if (!apic_x2apic_mode(apic) && !new->phys_map[xapic_id])
+		if (!apic_x2apic_mode(apic) &&
+		    (!new->phys_map[xapic_id] || vcpu->vcpu_id == xapic_id))
 			new->phys_map[xapic_id] = apic;
 
 		if (!kvm_apic_sw_enabled(apic))
