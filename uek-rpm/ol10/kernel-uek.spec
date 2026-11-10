@@ -20,6 +20,9 @@ Summary: Oracle Unbreakable Enterprise Kernel Release
 %endif
 %define ol_release_name Oracle Linux %{oraclelinux}
 
+# identify the toolchain to use
+%define uek_toolset gcc-toolset-16
+
 # For a stable, released kernel, released_kernel should be 1. For rawhide
 # and/or a kernel built from an rc or git snapshot, released_kernel should
 # be 0.
@@ -414,12 +417,12 @@ Requires: %{name}-modules-core-uname-r = %{KVERREL}
 #
 BuildRequires: kmod, patch >= 2.5.4, bash >= 2.03, tar, git
 BuildRequires: bzip2, xz, findutils, gzip, m4, perl-interpreter, perl-Carp, perl-devel, perl-generators, make >= 3.78, diffutils, gawk
-BuildRequires: annobin-plugin-gcc
-BuildRequires: binutils
-BuildRequires: gcc
-BuildRequires: gcc-c++
-BuildRequires: gcc-plugin-annobin
-BuildRequires: binutils-devel
+BuildRequires: %{uek_toolset}-binutils
+BuildRequires: %{uek_toolset}-gcc
+BuildRequires: %{uek_toolset}-gcc-c++
+BuildRequires: %{uek_toolset}-runtime
+BuildRequires: %{uek_toolset}-gcc-plugin-annobin
+BuildRequires: %{uek_toolset}-binutils-devel
 BuildRequires: redhat-rpm-config, hmaccalc, python3-devel
 BuildRequires: net-tools, hostname
 BuildRequires: python3, python3-devel
@@ -752,11 +755,12 @@ Provides: kernel-devel-uname-r = %{KVERREL}%{?1:.%{1}}\
 Provides: installonlypkg(%{installonly_variant_name})\
 AutoReqProv: no\
 Requires(pre): /usr/bin/find\
-Requires: annobin-plugin-gcc\
-Requires: binutils\
-Requires: gcc\
-Requires: gcc-c++\
-Requires: binutils-devel\
+Requires: %{uek_toolset}-gcc-plugin-annobin\
+Requires: %{uek_toolset}-binutils\
+Requires: %{uek_toolset}-gcc\
+Requires: %{uek_toolset}-gcc-c++\
+Requires: %{uek_toolset}-runtime\
+Requires: %{uek_toolset}-binutils-devel\
 %description -n %{variant_name}-devel\
 This package provides kernel headers and makefiles sufficient to build modules\
 against the %{variant_name} kernel package.\
@@ -934,6 +938,9 @@ of the operating system: memory allocation, process allocation, device
 input and output, etc.
 
 %prep
+# Enable correct toolchain
+uek_toolset=%{uek_toolset}
+. /usr/lib/gcc-toolset/${uek_toolset#gcc-toolset-}-env.source
 gcc --version
 
 
@@ -1006,6 +1013,9 @@ find . \( -name "*.orig" -o -name "*~" \) -exec rm -f {} \; >/dev/null
 ### build
 ###
 %build
+# Enable correct toolchain
+uek_toolset=%{uek_toolset}
+. /usr/lib/gcc-toolset/${uek_toolset#gcc-toolset-}-env.source
 gcc --version
 
 %if %{with_sparse}
@@ -1031,9 +1041,6 @@ cp_vmlinux()
 # Host tools (notably objtool) must not use RPM's LTO flags.  The
 # objtool BFD/disassembler build can otherwise produce invalid DWARF
 # references when GCC partitions the LTO link.
-# OL10 uses /usr/bin/ tools which do not exhibit this issue.  Carrying
-# the patch forward to account for later gcc-toolset-XX builds which
-# may expose it.
 %define build_hostcflags  %{?build_cflags} -fno-lto
 %define build_hostldflags %{?build_ldflags} -Wl,--build-id=uuid -fno-lto
 
@@ -1758,6 +1765,9 @@ BuildKernel %make_target %kernel_image 64kdebug
 ###
 
 %install
+# Enable correct toolchain
+uek_toolset=%{uek_toolset}
+. /usr/lib/gcc-toolset/${uek_toolset#gcc-toolset-}-env.source
 gcc --version
 
 

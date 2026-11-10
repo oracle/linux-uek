@@ -21,7 +21,7 @@ Summary: Oracle Unbreakable Enterprise Kernel Release
 %define ol_release_name Oracle Linux %{oraclelinux}
 
 # identify the toolchain to use
-%define uek_toolset gcc-toolset-14
+%define uek_toolset gcc-toolset-16
 
 # For a stable, released kernel, released_kernel should be 1. For rawhide
 # and/or a kernel built from an rc or git snapshot, released_kernel should
@@ -417,7 +417,6 @@ Requires: %{name}-modules-core-uname-r = %{KVERREL}
 #
 BuildRequires: kmod, patch >= 2.5.4, bash >= 2.03, tar, git
 BuildRequires: bzip2, xz, findutils, gzip, m4, perl-interpreter, perl-Carp, perl-devel, perl-generators, make >= 3.78, diffutils, gawk
-BuildRequires: %{uek_toolset}-annobin-plugin-gcc
 BuildRequires: %{uek_toolset}-binutils
 BuildRequires: %{uek_toolset}-gcc
 BuildRequires: %{uek_toolset}-gcc-c++
@@ -756,7 +755,7 @@ Provides: kernel-devel-uname-r = %{KVERREL}%{?1:.%{1}}\
 Provides: installonlypkg(%{installonly_variant_name})\
 AutoReqProv: no\
 Requires(pre): /usr/bin/find\
-Requires: %{uek_toolset}-annobin-plugin-gcc\
+Requires: %{uek_toolset}-gcc-plugin-annobin\
 Requires: %{uek_toolset}-binutils\
 Requires: %{uek_toolset}-gcc\
 Requires: %{uek_toolset}-gcc-c++\
