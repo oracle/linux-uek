@@ -95,6 +95,7 @@ struct netns_ipv6 {
 	struct sock             *tcp_sk;
 	struct sock             *igmp_sk;
 	struct sock		*mc_autojoin_sk;
+
 #ifdef CONFIG_IPV6_MROUTE
 #ifndef CONFIG_IPV6_MROUTE_MULTIPLE_TABLES
 	struct mr_table		*mrt6;
@@ -115,6 +116,8 @@ struct netns_ipv6 {
 		u32		seq;
 	} ip6addrlbl_table;
 	struct ioam6_pernet_data *ioam6_data;
+	UEK_KABI_EXTEND(struct hlist_head	*inet6_addr_lst)
+	UEK_KABI_EXTEND(spinlock_t	addrconf_hash_lock)
 };
 
 #if IS_ENABLED(CONFIG_NF_DEFRAG_IPV6)
