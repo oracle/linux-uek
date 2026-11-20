@@ -553,8 +553,6 @@ modules-core:
 - chacha-neon
 - cppc_cpufreq
 - crct10dif-ce
-- ffa-core
-- ffa-module
 - fwctl
 - ghash-ce
 - mstflint_access
