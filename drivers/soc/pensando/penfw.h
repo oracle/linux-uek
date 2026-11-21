@@ -6,6 +6,9 @@
 #ifndef __PENFW_H__
 #define __PENFW_H__
 
+#define PENFW_CALL_FID			    0xC2000002
+#define PENFW_DICE_CALL_FID		    0xC2000009
+
 enum penfw_opcodes {
 	PENFW_OP_GET_API_VER = 0,
 	PENFW_OP_GET_PENTRUST_STA,
@@ -26,6 +29,8 @@ enum penfw_opcodes {
 	// TODO: add support for sub-ops 16-23 and 25-36.
 	// Values should match SDK pal_fw.h and ATF sub-FIDs, these are common to Elba and Salina
 	PENFW_OP_GET_SECURE_INTERRUPTS = 24,
+	PENFW_OP_GET_BSM_STATE = 30,
+	PENFW_OP_SET_BSM_STATE = 33,
 	PENFW_OPCODE_MAX,
 };
 

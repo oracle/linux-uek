@@ -15,9 +15,6 @@
 
 #include "penfw.h"
 
-#define PENFW_CALL_FID			    0xC2000002
-#define PENFW_DICE_CALL_FID		    0xC2000009
-
 /* Max combined sign_ctx + aux_data + data length for DICE SIGN_DATA */
 #define PENFW_DICE_SIGN_MAX_IN_LEN	    SZ_64K
 

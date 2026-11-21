@@ -1,7 +1,7 @@
 #
 # Pensando SoC drivers
 #
-obj-y += cap_soc.o
+obj-y += cap_soc.o pen_secure.o
 
 CFLAGS_cap_mem.o := -I$(src)
 ccflags-$(CONFIG_PENSANDO_SOC_PCIE) += -DPEN_COMPAT_V2

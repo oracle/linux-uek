@@ -3,6 +3,7 @@
  * Copyright (c) 2019-2021, Pensando Systems Inc.
  */
 
+#include <linux/arm-smccc.h>
 #include <linux/export.h>
 #include <linux/platform_device.h>
 #include <linux/of.h>
@@ -10,17 +11,26 @@
 #include <linux/io.h>
 #include "bsm_dev.h"
 #include "cap_soc.h"
+#include "penfw.h"
+#include <linux/soc/pensando/pen_secure.h>
 
 struct bsm {
 	void __iomem *base;
 	resource_size_t phys;
 	uint32_t val;
+	uint32_t sel;
 	bool read_only;
 };
 
 #define BSM_MAX_INSTANCES 4
+
+#define BSM_SEL_A35         0
+#define BSM_SEL_N1          1
+#define BSM_N1_BASE_ADDR    0x6100020c
+
 static struct bsm bsm_instances[BSM_MAX_INSTANCES];
 static int bsm_count;
+static bool is_secure_mode;
 
 #define BSM_SHOW_INT(n, s) \
 	static ssize_t n##_show(struct device *dev,			\
@@ -55,11 +65,79 @@ static const char *fwnames[4] = {
 BSM_SHOW_FWID(fwid,  FWID);
 BSM_SHOW_FWID(track, TRACK);
 
+static int bsm_set_running(uint32_t sel, uint32_t bsm)
+{
+	struct arm_smccc_res res;
+
+	arm_smccc_smc(PENFW_CALL_FID, PENFW_OP_SET_BSM_STATE, bsm,
+					sel, 0, 0, 0, 0, &res);
+
+	/* BL31 may return a 32-bit status, e.g. 0x00000000ffffffff for unknown FID */
+	if ((s32)res.a0 < 0) {
+		pr_err("failed to set sel %#x bsm %#x ret=%d\n", sel,
+				bsm, (s32)res.a0);
+		return -EIO;
+	}
+
+	return 0;
+}
+
+static int bsm_get_state(uint32_t sel, uint32_t *val)
+{
+	struct arm_smccc_res res;
+
+	arm_smccc_smc(PENFW_CALL_FID, PENFW_OP_GET_BSM_STATE, sel,
+					0, 0, 0, 0, 0, &res);
+
+	/* BL31 may return a 32-bit status, e.g. 0x00000000ffffffff for unknown FID */
+	if ((s32)res.a0 < 0) {
+		pr_err("failed to get state sel %u ret=%d\n", sel, (s32)res.a0);
+		return -EIO;
+	}
+
+	*val = (uint32_t)res.a1;
+	return 0;
+}
+
+/*
+ * In secure mode the BSM register cannot be accessed directly from the
+ * kernel; all accesses go through bl31 via SMC.
+ */
+static int bsm_read(struct bsm *b)
+{
+	if (is_secure_mode)
+		return bsm_get_state(b->sel, &b->val);
+
+	b->val = readl(b->base);
+	return 0;
+}
+
+/*
+ * Write val to the BSM register. The cached value is only updated once
+ * the write has succeeded, so it always reflects the hardware state.
+ */
+static int bsm_write(struct bsm *b, uint32_t val)
+{
+	int ret;
+
+	if (is_secure_mode) {
+		ret = bsm_set_running(b->sel, val);
+		if (ret)
+			return ret;
+	} else {
+		writel(val, b->base);
+	}
+
+	b->val = val;
+	return 0;
+}
+
 static ssize_t success_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count)
 {
 	struct bsm *b = dev_get_drvdata(dev);
 	long val;
+	int ret;
 
 	if (b->read_only)
 		return -EPERM;
@@ -67,8 +145,9 @@ static ssize_t success_store(struct device *dev,
 	if (kstrtoul(buf, 0, &val) < 0)
 		return -EINVAL;
 	if (val) {
-		b->val &= ~(1 << BSM_RUNNING_LSB);
-		writel(b->val, b->base);
+		ret = bsm_write(b, b->val & ~(1 << BSM_RUNNING_LSB));
+		if (ret)
+			return ret;
 	}
 
 	return count;
@@ -151,8 +230,9 @@ builtin_platform_driver(bsm_driver);
 
 /*
  * Boot State Machine init.
- * Find all BSM nodes in device tree, map their registers, and if
- * auto-booting set the BSM_RUNNING bit to continue BSM protection.
+ * Find all BSM nodes in device tree, read their state (directly, or via
+ * bl31 SMC in secure mode), and if auto-booting set the BSM_RUNNING bit
+ * to continue BSM protection.
  * The bit will be cleared when userland comes up.
  */
 static int __init cap_bsm_init(void)
@@ -160,6 +240,8 @@ static int __init cap_bsm_init(void)
 	const struct of_device_id *match;
 	struct device_node *np = NULL;
 	struct resource res;
+
+	is_secure_mode = pen_secure_mode_enabled();
 
 	while ((np = of_find_matching_node_and_match(np, bsm_of_match, &match))) {
 		struct bsm *b;
@@ -178,18 +260,27 @@ static int __init cap_bsm_init(void)
 		b = &bsm_instances[bsm_count];
 		b->phys = res.start;
 		b->read_only = of_property_read_bool(np, "read-only");
-		b->base = ioremap(res.start, resource_size(&res));
-		if (!b->base) {
-			pr_err("bsm: failed to map register for %s\n", np->name);
+		b->sel = (b->phys == BSM_N1_BASE_ADDR) ? BSM_SEL_N1 : BSM_SEL_A35;
+		b->base = NULL;
+		if (!is_secure_mode) {
+			b->base = ioremap(res.start, resource_size(&res));
+			if (!b->base) {
+				pr_err("bsm: failed to map register for %s\n", np->name);
+				continue;
+			}
+		}
+		if (bsm_read(b)) {
+			pr_err("bsm: failed to read state for %s\n", np->name);
+			if (b->base)
+				iounmap(b->base);
+			b->base = NULL;
 			continue;
 		}
-
-		b->val = readl(b->base);
 #ifdef CONFIG_PENSANDO_SOC_BSM_ENABLE
-		if (!b->read_only && (b->val & (1 << BSM_AUTOBOOT_LSB))) {
-			b->val |= 1 << BSM_RUNNING_LSB;
-			writel(b->val, b->base);
-		}
+		if (!b->read_only && (b->val & (1 << BSM_AUTOBOOT_LSB)) &&
+		    bsm_write(b, b->val | (1 << BSM_RUNNING_LSB)))
+			pr_err("bsm: failed to set running for %s, BSM protection not re-armed\n",
+			       np->name);
 #endif
 		bsm_count++;
 	}

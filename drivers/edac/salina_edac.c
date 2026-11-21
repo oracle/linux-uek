@@ -12,6 +12,7 @@
 #include <linux/of_device.h>
 #include <linux/panic_notifier.h>
 #include <linux/arm-smccc.h>
+#include <linux/soc/pensando/pen_secure.h>
 #include "edac_module.h"
 
 #define SAL_MC_NCHANS			4
@@ -53,7 +54,9 @@ enum pen_secreg_smc_err_codes {
 };
 
 struct salina_mcdata {
-	phys_addr_t base[SAL_MC_NCHANS];	/* per-channel MC physical base addresses */
+	phys_addr_t phys[SAL_MC_NCHANS];	/* per-channel MC physical base addresses */
+	void __iomem *base[SAL_MC_NCHANS];	/* per-channel MC registers (non-secure) */
+	bool is_secure;				/* access registers via BL31 SMC */
 };
 
 static struct salina_mcdata *g_mcp;
@@ -67,11 +70,20 @@ struct salina_mcpoll_res {
 	char msg[128];			/* informational message */
 };
 
+/*
+ * In secure mode the MC registers cannot be accessed directly from the
+ * kernel; all accesses go through BL31 via SMC.
+ */
 static inline int salina_mctl_read(struct salina_mcdata *mcp, int chan, int reg,
 				   u32 *val)
 {
 	struct arm_smccc_res res = {0};
-	phys_addr_t addr = mcp->base[chan] + SAL_MC_MCTL_OFFS + 4 * reg;
+	phys_addr_t addr = mcp->phys[chan] + SAL_MC_MCTL_OFFS + 4 * reg;
+
+	if (!mcp->is_secure) {
+		*val = readl(mcp->base[chan] + SAL_MC_MCTL_OFFS + 4 * reg);
+		return 0;
+	}
 
 	arm_smccc_smc(PEN_SECREG_SMC_CALL_FID,
 		      PEN_SECREG_SMC_REG_READ, addr,
@@ -91,7 +103,12 @@ static inline int salina_mctl_write(struct salina_mcdata *mcp, int chan, int reg
 				    u32 data)
 {
 	struct arm_smccc_res res = {0};
-	phys_addr_t addr = mcp->base[chan] + SAL_MC_MCTL_OFFS + 4 * reg;
+	phys_addr_t addr = mcp->phys[chan] + SAL_MC_MCTL_OFFS + 4 * reg;
+
+	if (!mcp->is_secure) {
+		writel(data, mcp->base[chan] + SAL_MC_MCTL_OFFS + 4 * reg);
+		return 0;
+	}
 
 	arm_smccc_smc(PEN_SECREG_SMC_CALL_FID,
 		      PEN_SECREG_SMC_REG_WRITE, addr,
@@ -244,7 +261,11 @@ static int salina_edac_mc_probe(struct platform_device *pdev)
 	struct mem_ctl_info *mci;
 	struct salina_mcdata *mcp;
 	struct resource *r;
+	void __iomem *base[SAL_MC_NCHANS] = { NULL };
+	bool is_secure;
 	int chan;
+
+	is_secure = pen_secure_mode_enabled();
 
 	for (chan = 0; chan < SAL_MC_NCHANS; chan++) {
 		r = platform_get_resource(pdev, IORESOURCE_MEM, chan);
@@ -252,6 +273,13 @@ static int salina_edac_mc_probe(struct platform_device *pdev)
 			dev_err(&pdev->dev, "Unable to get mem resource %d\n",
 				chan);
 			return -ENODEV;
+		}
+		if (is_secure)
+			continue;
+		base[chan] = devm_ioremap_resource(&pdev->dev, r);
+		if (IS_ERR(base[chan])) {
+			dev_err(&pdev->dev, "Unable to map regs %d\n", chan);
+			return PTR_ERR(base[chan]);
 		}
 	}
 
@@ -264,9 +292,11 @@ static int salina_edac_mc_probe(struct platform_device *pdev)
 		return -ENXIO;
 
 	mcp = mci->pvt_info;
+	mcp->is_secure = is_secure;
 	for (chan = 0; chan < SAL_MC_NCHANS; chan++) {
 		r = platform_get_resource(pdev, IORESOURCE_MEM, chan);
-		mcp->base[chan] = r->start;
+		mcp->phys[chan] = r->start;
+		mcp->base[chan] = base[chan];
 	}
 
 	salina_init_dimms(mci);
