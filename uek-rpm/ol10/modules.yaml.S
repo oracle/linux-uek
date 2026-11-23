@@ -115,7 +115,6 @@ modules-core:
 - drm_kms_helper
 - drm_shmem_helper
 - drm_ttm_helper
-- drm_vram_helper
 - dummy
 - ebtable_broute
 - ebtables
@@ -233,7 +232,9 @@ modules-core:
 - libfcoe
 - libie
 - libie_adminq
+- libie_cp
 - libie_fwlog
+- libie_pci
 - libiscsi
 - libiscsi_tcp
 - libnh
@@ -535,6 +536,7 @@ modules-core:
 - xt_owner
 - zstd
 - zstd_compress
+- mstflint_access
 
 /* modules-core: */
 #ifdef Arch_aarch64
@@ -553,7 +555,6 @@ modules-core:
 - ghash-ce
 - i2c-designware-core
 - i2c-designware-platform
-- libgf128hash
 - sbsa_gwdt
 - scsi_dh_alua
 - scsi_dh_emc
@@ -594,6 +595,7 @@ modules-core:
 - device_dax
 - dm-mod
 - dm-zoned
+- drm_vram_helper
 - echainiv
 - edac_mce_amd
 - erst-dbg
@@ -634,7 +636,6 @@ modules-core:
 - mptctl
 - mptsas
 - mptscsih
-- mstflint_access
 - mxm-wmi
 - nd_e820
 - opbmc
@@ -907,6 +908,7 @@ modules:
 - hid-sony
 - hid-speedlink
 - hid-steelseries
+- hid-steelseries-arctis
 - hid-sunplus
 - hid-thrustmaster
 - hid-tmff
@@ -930,6 +932,7 @@ modules:
 - i2c-gpio
 - i2c-hid
 - i2c-hid-acpi
+- i2c-hid-acpi-prp0001
 - i2c-ljca
 - i2c-mux
 - i2c-mux-mlxcpld
@@ -1501,9 +1504,6 @@ modules:
 - virtiofs
 - vitesse
 - vkms
-- vport-geneve
-- vport-gre
-- vport-vxlan
 - vsockmon
 - vsxxxaa
 - vt8231
@@ -1705,7 +1705,6 @@ modules:
 - leds-is31fl32xx
 - leds-lp3952
 - leds-pca955x
-- leds-pca963x
 - leds-pwm
 - leds-regulator
 - lm70
@@ -1866,7 +1865,6 @@ modules:
 - tpm_crb_ffa
 - tpm_tis_spi
 - tps53679
-- ubwc_config
 - uleds
 - ulpi
 - usb-conn-gpio
@@ -1999,7 +1997,6 @@ modules:
 - gpio-generic
 - gpio-ich
 - gpio-tps68470
-- gru
 - hangcheck-timer
 - hdaps
 - hdlc
@@ -2354,10 +2351,6 @@ modules:
 - xen-kbdfront
 - xen-scsiback
 - xen_wdt
-- xircom_cb
-- xp
-- xpc
-- xpnet
 #endif /* Arch_x86_64 */
 
 /* modules: */
@@ -3108,7 +3101,7 @@ modules-desktop:
 - rc-twinhan-dtv-cab-ci
 - rc-twinhan1027
 - rc-vega-s9x
-- rc-videomate-m1f
+- rc-videomate-k100
 - rc-videomate-s350
 - rc-videomate-tv-pvr
 - rc-videostrong-kii-pro
@@ -3500,7 +3493,6 @@ modules-desktop:
 - snd-soc-wm8524
 - snd-soc-wm8804
 - snd-soc-wm8804-spi
-- soc_button_array
 - solo6x10
 - sony-btf-mpx
 - st1232
@@ -3732,10 +3724,12 @@ modules-desktop:
 - snd-soc-sof_es8336
 - snd-soc-sof_nau8825
 - snd-soc-sst-atom-hifi2-platform
+- snd-soc-tac5xx2-sdw
 - snd-soc-tas2781-comlib
 - snd-soc-tas2781-comlib-i2c
 - snd-soc-tas2781-fmwlib
 - snd-soc-tas2781-i2c
+- snd-soc-tas2783-sdw
 - snd-soc-wm-adsp
 - snd-sof
 - snd-sof-acpi
