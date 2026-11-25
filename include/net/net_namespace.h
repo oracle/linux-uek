@@ -117,6 +117,7 @@ struct net {
 	 * it is critical that it is on a read_mostly cache line.
 	 */
 	u32			hash_mix;
+	UEK_KABI_FILL_HOLE(atomic_t dev_unreg_pending) /* devices in netdev_run_todo() */
 
 	struct net_device       *loopback_dev;          /* The loopback */
 
