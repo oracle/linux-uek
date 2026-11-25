@@ -5,7 +5,7 @@ SUBLEVEL = 0
 EXTRAVERSION =
 NAME = Trick or Treat
 
-#LTS version v5.15.224
+#LTS version v5.15.226
 
 # *DOCUMENTATION*
 # To see a list of typical targets execute "make help"
