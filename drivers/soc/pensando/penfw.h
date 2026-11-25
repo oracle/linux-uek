@@ -30,6 +30,8 @@ enum penfw_opcodes {
 	// Values should match SDK pal_fw.h and ATF sub-FIDs, these are common to Elba and Salina
 	PENFW_OP_GET_SECURE_INTERRUPTS = 24,
 	PENFW_OP_GET_BSM_STATE = 30,
+	PENFW_OP_GET_RESET_CAUSE = 31,
+	PENFW_OP_SET_RESET_CAUSE = 32,
 	PENFW_OP_SET_BSM_STATE = 33,
 	PENFW_OPCODE_MAX,
 };
