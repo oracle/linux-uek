@@ -1034,6 +1034,7 @@ struct task_struct {
 	/* Save user-dumpable when mm goes away. */
 	UEK_KABI_FILL_HOLE(unsigned user_dumpable:1)
 
+	UEK_KABI_FILL_HOLE(unsigned in_nf_duplicate:1)
 #ifdef CONFIG_PREEMPT_RT
 	struct netdev_xmit		net_xmit;
 #endif
