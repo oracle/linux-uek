@@ -18,8 +18,11 @@
 #include <linux/reboot.h>
 #include <linux/mfd/syscon.h>
 #include <linux/regmap.h>
+#include <linux/arm-smccc.h>
+#include <linux/soc/pensando/pen_secure.h>
 #include "cap_rstcause.h"
 #include "cap_soc.h"
+#include "penfw.h"
 
 struct cap_rstdev {
 	struct platform_device *pdev;
@@ -32,12 +35,53 @@ struct cap_rstdev {
 };
 
 static struct cap_rstdev *g_rdev;
+static bool secure_mode;
+
+static inline int penfw_get_reset_cause(struct cap_rstdev *rdev, bool next,
+					u32 *rval)
+{
+	struct arm_smccc_res res = {0};
+
+	arm_smccc_smc(PENFW_CALL_FID, PENFW_OP_GET_RESET_CAUSE, next,
+		      0, 0, 0, 0, 0, &res);
+
+	/* BL31 may return a 32-bit status, e.g. 0x00000000ffffffff for unknown FID */
+	if ((s32)res.a0 < 0) {
+		pr_err("failed to get reset cause next=%u ret=%d\n",
+		       next, (s32)res.a0);
+		return -EFAULT;
+	}
+
+	pr_debug("get reset cause next=%u val=%u\n", next, (u32)res.a1);
+	*rval = (u32)res.a1;
+	return 0;
+}
+
+static inline void penfw_set_reset_cause(struct cap_rstdev *rdev,
+					 u32 mask, bool next)
+{
+	struct arm_smccc_res res = {0};
+
+	arm_smccc_smc(PENFW_CALL_FID, PENFW_OP_SET_RESET_CAUSE, mask, next,
+		      0, 0, 0, 0, &res);
+
+	/* BL31 may return a 32-bit status, e.g. 0x00000000ffffffff for unknown FID */
+	if ((s32)res.a0 < 0) {
+		pr_err("failed to set reset cause val=%u next=%u ret=%d\n",
+		       mask, next, (s32)res.a0);
+	}
+}
 
 static inline u32 read_cause_reg(struct cap_rstdev *rdev)
 {
 	u32 val;
 
-	regmap_read(rdev->regs, rdev->regs_offset, &val);
+	if (secure_mode) {
+		if (penfw_get_reset_cause(rdev, false, &val))
+			return 0;
+	} else {
+		regmap_read(rdev->regs, rdev->regs_offset, &val);
+	}
 	return val;
 }
 
@@ -45,13 +89,21 @@ static inline u32 read_next_cause_reg(struct cap_rstdev *rdev)
 {
 	u32 val;
 
-	regmap_read(rdev->regs, rdev->regs_offset + 4, &val);
+	if (secure_mode) {
+		if (penfw_get_reset_cause(rdev, true, &val))
+			return 0;
+	} else {
+		regmap_read(rdev->regs, rdev->regs_offset + 4, &val);
+	}
 	return val;
 }
 
 static inline void set_next_cause_reg(struct cap_rstdev *rdev, u32 mask)
 {
-	regmap_update_bits(rdev->regs, rdev->regs_offset + 4, mask, ~0U);
+	if (secure_mode)
+		penfw_set_reset_cause(rdev, mask, true);
+	else
+		regmap_update_bits(rdev->regs, rdev->regs_offset + 4, mask, ~0U);
 }
 
 void cap_rstcause_set(u32 mask)
@@ -155,6 +207,7 @@ static int rstcause_probe(struct platform_device *pdev)
 	rdev->panic_nb.notifier_call = rstcause_panic_handler;
 	atomic_notifier_chain_register(&panic_notifier_list, &rdev->panic_nb);
 
+	secure_mode = pen_secure_mode_enabled();
 	rdev->this_cause = read_cause_reg(rdev);
 
 	g_rdev = rdev;
