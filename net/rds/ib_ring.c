@@ -137,11 +137,11 @@ int rds_ib_ring_empty(struct rds_ib_work_ring *ring)
 
 int rds_ib_ring_low(struct rds_ib_work_ring *ring)
 {
-	return __rds_ib_ring_used(ring) <= (ring->w_nr >> 1);
+	return __rds_ib_ring_used(ring) <= (ring->w_nr >> 2);
 }
 
 /*
- * returns the oldest allocated ring entry.  This will be the next one
+ * returns the oldest alloced ring entry.  This will be the next one
  * freed.  This can't be called if there are none allocated.
  */
 u32 rds_ib_ring_oldest(struct rds_ib_work_ring *ring)
