@@ -1602,6 +1602,12 @@ vm_fault_t vmf_insert_folio_pmd(struct vm_fault *vmf, struct folio *folio,
 
 	ptl = pmd_lock(mm, vmf->pmd);
 	if (pmd_none(*vmf->pmd)) {
+		if (unlikely(folio_ref_count_over_limit(folio))) {
+			spin_unlock(ptl);
+			if (pgtable)
+				pte_free(mm, pgtable);
+			return VM_FAULT_SIGBUS;
+		}
 		folio_get(folio);
 		folio_add_file_rmap_pmd(folio, &folio->page, vma);
 		add_mm_counter(mm, mm_counter_file(folio), HPAGE_PMD_NR);
@@ -1730,6 +1736,10 @@ vm_fault_t vmf_insert_folio_pud(struct vm_fault *vmf, struct folio *folio,
 	 * upgrading to writeable.
 	 */
 	if (pud_none(*vmf->pud)) {
+		if (unlikely(folio_ref_count_over_limit(folio))) {
+			spin_unlock(ptl);
+			return VM_FAULT_SIGBUS;
+		}
 		folio_get(folio);
 		folio_add_file_rmap_pud(folio, &folio->page, vma);
 		add_mm_counter(mm, mm_counter_file(folio), HPAGE_PUD_NR);
@@ -4592,6 +4602,16 @@ void remove_migration_pmd(struct page_vma_mapped_walk *pvmw, struct page *new)
 
 	if (!(pvmw->pmd && !pvmw->pte))
 		return;
+
+	if (!folio_test_anon(folio) && unlikely(folio_ref_count_over_limit(folio))) {
+		/* Leave the file mapping absent so it can be faulted in. */
+		pmd_clear(pvmw->pmd);
+		if (arch_needs_pgtable_deposit())
+			zap_deposited_table(mm, pvmw->pmd);
+		update_hiwater_rss(mm);
+		add_mm_counter(mm, mm_counter_file(folio), -HPAGE_PMD_NR);
+		return;
+	}
 
 	entry = pmd_to_swp_entry(*pvmw->pmd);
 	folio_get(folio);
