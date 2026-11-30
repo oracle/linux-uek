@@ -1908,14 +1908,13 @@ static unsigned int move_folios_to_lru(struct list_head *list)
 			workingset_age_nonresident(lruvec, nr_pages);
 	}
 
-	if (free_folios.nr) {
-		lruvec_unlock_irq(lruvec);
-		mem_cgroup_uncharge_folios(&free_folios);
-		free_unref_folios(&free_folios);
-		lruvec = NULL;
-	}
 	if (lruvec)
 		lruvec_unlock_irq(lruvec);
+
+	if (free_folios.nr) {
+		mem_cgroup_uncharge_folios(&free_folios);
+		free_unref_folios(&free_folios);
+	}
 
 	return nr_moved;
 }
