@@ -878,10 +878,6 @@ Requires: %{variant_name}-core-uname-r = %{KVERREL}.%{1}\
 Requires: %{variant_name}-modules-core-uname-r = %{KVERREL}.%{1}\
 %if 0%{!?-m:1}\
 Requires: %{variant_name}-modules-uname-r = %{KVERREL}.%{1}\
-Requires: %{variant_name}-modules-desktop-uname-r = %{KVERREL}.%{1}\
-Requires: %{variant_name}-modules-extra-netfilter-uname-r = %{KVERREL}.%{1}\
-Requires: %{variant_name}-modules-usb-uname-r = %{KVERREL}.%{1}\
-Requires: %{variant_name}-modules-wireless-uname-r = %{KVERREL}.%{1}\
 %endif\
 Provides: installonlypkg(%{installonly_variant_name})\
 %description -n %{variant_name}\
