@@ -487,7 +487,6 @@ BuildRequires: fontconfig >= 2.13.0
 %if %{with_bpftool}
 BuildRequires: python3-docutils
 BuildRequires: zlib-devel
-BuildRequires: zlib-static
 %endif
 BuildConflicts: rhbuildsys(DiskFree) < 500Mb
 
@@ -673,7 +672,8 @@ License: GPLv2
 BuildRequires: libtraceevent
 BuildRequires: libtraceevent-devel
 BuildRequires: python3-docutils
-BuildRequires: perl-ExtUtils-Embed 
+BuildRequires: perl-ExtUtils-Embed
+BuildRequires: xz-devel
 BuildRequires: elfutils-debuginfod-client-devel
 Requires: libtraceevent
 Requires: slang
@@ -1066,10 +1066,25 @@ cp_vmlinux()
 # Host tools (notably objtool) must not use RPM's LTO flags.  The
 # objtool BFD/disassembler build can otherwise produce invalid DWARF
 # references when GCC partitions the LTO link.
-%define build_hostcflags  %{?build_cflags} -fno-lto
-%define build_hostldflags %{?build_ldflags} -Wl,--build-id=uuid -fno-lto
 
-%define make %{__make} %{?make_opts} HOSTCFLAGS="%{?build_hostcflags}" HOSTLDFLAGS="%{?build_hostldflags}"
+# This implementation switches the 'build_host*flags' definitions to
+# use the 'macro' expansion in a separate scope.  The syntax:
+#   %%{expand:%%define xxxxxxxxx %%{nil}}
+# ensures that the existing definition is _cleared_ within the scope
+# expansion.  The __global_compiler_flags and build_ldflags definitions
+# have numerous expansions.
+#
+# Specifically:
+#   _lto_cflags         removes the LTO flags entirely
+#   _hardened_cflags    removes the redhat hardening -specs
+#   _annotation_cflags  remove the "annobin" -specs
+
+%define build_hostcflags() %{expand:%define _lto_cflags %{nil}}%{expand:%define _hardened_cflags %{nil}}%{expand:%define _annotation_cflags %{nil}}%{__global_compiler_flags}
+%define build_hostcxxflags() %{expand:%define _lto_cflags %{nil}}%{expand:%define _hardened_cflags %{nil}}%{expand:%define _annotation_cflags %{nil}}%{__global_compiler_flags}
+%define build_hostldflags() %{expand:%define _lto_cflags %{nil}}%{expand:%define _hardened_ldflags %{nil}}%{expand:%define _annotation_cflags %{nil}}%{build_ldflags} -Wl,--build-id=uuid
+
+%define make %{__make} %{?make_opts} HOSTCFLAGS="%{build_hostcflags}" HOSTCXXFLAGS="%{build_hostcxxflags}" HOSTLDFLAGS="%{build_hostldflags}"
+
 
 # adapted from scripts/subarch.incl
 Arch=$(echo %{_target_cpu} \
@@ -1118,6 +1133,11 @@ BuildContainerKernel() {
     install -m 644 .config "${KernelDir}/config-${KernelVer}"
     install -m 644 System.map "${KernelDir}/System.map-${KernelVer}"
 }
+
+# RHEL spec uses BuildBpftool() but the usage is more global
+#   CFLAGS="-fPIC" -- important to get everything to switch-over from static
+%global bpftool_make \
+  CFLAGS="-fPIC" CXXFLAGS="-fPIC" LDFLAGS="" %{make} %{?make_opts} %{?clang_make_opts} V=1 VF=1 EXTRA_CFLAGS="%{build_hostcflags}" EXTRA_CXXFLAGS="%{build_hostcxxflags}" EXTRA_LDFLAGS="%{build_hostldflags}" -C tools/bpf/bpftool
 
 BuildKernel() {
     MakeTarget=$1
@@ -1618,17 +1638,7 @@ BuildKernel() {
     fi
     ln -sf $DevelDir $RPM_BUILD_ROOT/lib/modules/$KernelVer/build
 
-    # bpftool bootstrap to generate the baseline header
-    export BPFBOOTSTRAP_CFLAGS=$(echo "%{__global_compiler_flags}" | sed -r "s/\-specs=[^\ ]+\/redhat-annobin-cc1//")
-    export BPFBOOTSTRAP_LDFLAGS=$(echo "%{__global_ldflags}" | sed -r "s/\-specs=[^\ ]+\/redhat-annobin-cc1//")
-
-    CFLAGS="" LDFLAGS="" make \
-      HOST_EXTRACFLAGS="${BPFBOOTSTRAP_CFLAGS}" \
-	  EXTRA_CFLAGS="${BPFBOOTSTRAP_CFLAGS}" \
-	  EXTRA_CXXFLAGS="${BPFBOOTSTRAP_CFLAGS}" \
-	  EXTRA_LDFLAGS="${BPFBOOTSTRAP_LDFLAGS}" \
-	  %{?make_opts} %{?clang_make_opts} V=1 -C tools/bpf/bpftool bootstrap
-
+    %{bpftool_make} bootstrap
     tools/bpf/bpftool/bootstrap/bpftool btf dump file vmlinux format c > $RPM_BUILD_ROOT/$DevelDir/vmlinux.h
 
     # prune junk from kernel-devel
@@ -1679,10 +1689,8 @@ BuildKernel %make_target %kernel_image 64kdebug
 BuildKernel %make_target %kernel_image osp
 %endif
 
-%global bpftool_make \
-  %{make} EXTRA_CFLAGS="${RPM_OPT_FLAGS}" EXTRA_LDFLAGS="%{__global_ldflags}" DESTDIR=$RPM_BUILD_ROOT VMLINUX_H=$RPM_BUILD_ROOT/$BpfDevelDir/vmlinux.h
 %if %{with_bpftool}
-%{bpftool_make} -C tools/bpf/bpftool
+%{bpftool_make} DESTDIR=$RPM_BUILD_ROOT VMLINUX_H=$RPM_BUILD_ROOT/$BpfDevelDir/vmlinux.h
 %endif
 
 %ifarch aarch64
@@ -1692,28 +1700,24 @@ BuildKernel %make_target %kernel_image osp
 %if %{with_tools}
 %ifarch %{vdso_arches}
 %ifnarch noarch
-  # The approach is to build and install perf to a temporary directory,
-  # then selectively install what we want in non-standard paths in order
-  # to avoid conflicts with the perf RPM.
-  # We also need to configure certain install variables, such as
-  # perfexecdir, so that perf references the files provided by UEK, rather
-  # than the perf RPM.
-  # Finally, we use "-f Makefile.perf" because the Makefile is simply a
-  # wrapper that calls Makefile.perf with parallel build options. Certain
-  # configuration variables (like perfexecdir) aren't correctly propagated
-  # through that wrapper, and we don't need the wrapper anyway.
-  %{__make} %{?make_opts} %{?_smp_mflags} \
-    -C tools/perf -f Makefile.perf \
-    VF=1 \
-    NO_PERF_READ_VDSO32=1 NO_PERF_READ_VDSOX32=1 \
-    LIBPERL=1 \
-    WERROR=0 \
-    NO_LIBUNWIND=1 NO_STRLCPY=1 \
-    HAVE_CPLUS_DEMANGLE=1 NO_GTK2=1 \
-    LIBTRACEEVENT_DYNAMIC=1 \
-    perfexecdir=libexec/perf-core.%{KVERREL} \
-    %{?perf_build_extra_opts} \
-    DESTDIR=./tmp prefix=%{_prefix} PYTHON=%{__python3} all install install-tools
+
+ CFLAGS="" CXXFLAGS="" LDFLAGS="" \
+ %{make} %{?_smp_mflags} \
+   -C tools/perf -f Makefile.perf \
+   VF=1 \
+   NO_PERF_READ_VDSO32=1 NO_PERF_READ_VDSOX32=1 \
+   LIBPERL=1 \
+   WERROR=0 \
+   NO_LIBUNWIND=1 \
+   NO_STRLCPY=1 \
+   HAVE_CPLUS_DEMANGLE=1 \
+   NO_GTK2=1 \
+   LIBTRACEEVENT_DYNAMIC=1 \
+   %{?perf_build_extra_opts} \
+   prefix=%{_prefix} PYTHON=%{__python3} \
+   perfexecdir=libexec/perf-core.%{KVERREL} \
+   DESTDIR=./tmp all install install-bin install-tools
+
 %endif
 %endif
 
@@ -1896,7 +1900,8 @@ rm -rf $RPM_BUILD_ROOT/usr/include/drm
 %endif
 
 %if %{with_bpftool}
-%{bpftool_make} -C tools/bpf/bpftool prefix=%{_prefix} bash_compdir=%{_sysconfdir}/bash_completion.d/ mandir=%{_mandir} install doc-install
+%{bpftool_make} DESTDIR=$RPM_BUILD_ROOT VMLINUX_H=$RPM_BUILD_ROOT/$BpfDevelDir/vmlinux.h \
+  prefix=%{_prefix} bash_compdir=%{_sysconfdir}/bash_completion.d/ mandir=%{_mandir} install doc-install
 %endif
 
 ###
