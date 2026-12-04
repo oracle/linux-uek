@@ -3206,7 +3206,9 @@ static void its_cpu_init_lpis(void)
 
 	pend_page = gic_data_rdist()->pend_page;
 	paddr = page_to_phys(pend_page);
-	gic_reserve_range(paddr, LPI_PENDBASE_SZ);
+	/* EFI systems reserve pending tables in the CPUHP callback. */
+	if (!efi_enabled(EFI_CONFIG_TABLES))
+		gic_reserve_range(paddr, LPI_PENDBASE_SZ);
 
 	/* set PROPBASE */
 	val = (gic_rdists->prop_table_pa |
