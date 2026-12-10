@@ -1633,7 +1633,7 @@ BuildKernel() {
     if [ -f arch/$Arch/kernel/module.lds ]; then
       cp arch/$Arch/kernel/module.lds $RPM_BUILD_ROOT/$DevelDir/arch/$Arch/kernel/module.lds || :
     fi
-    ln -sf $DevelDir $RPM_BUILD_ROOT/lib/modules/$KernelVer/build
+    ln -sfn "../../../${DevelDir#/usr/}" "$RPM_BUILD_ROOT/lib/modules/$KernelVer/build"
 
     %{bpftool_make} bootstrap
     tools/bpf/bpftool/bootstrap/bpftool btf dump file vmlinux format c > $RPM_BUILD_ROOT/$DevelDir/vmlinux.h
