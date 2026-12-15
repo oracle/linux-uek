@@ -165,3 +165,4 @@ module_exit(rdmaip_notify_exit);
 
 MODULE_LICENSE("GPL");
 MODULE_VERSION("2020-03-18.0");
+MODULE_DESCRIPTION("Address notification support for nm-rdmaip");
