@@ -119,7 +119,7 @@ Summary: Oracle Unbreakable Enterprise Kernel Release
 
 
 # build an embedded kernel
-#%%define with_embeddedXX %{?_without_embedded: 0} %{?!_without_embedded: 1}
+%define with_embedded_XXXXX %{?_without_embedded: 0} %{?!_without_embedded: 1}
 
 # build the OSP kernel
 %define with_osp %{?_without_osp: 0} %{?!_without_osp: 1}
