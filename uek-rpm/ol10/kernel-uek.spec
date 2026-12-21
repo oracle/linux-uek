@@ -1108,7 +1108,7 @@ BuildContainerKernel() {
 
     echo BUILDING A KERNEL FOR ${Flavour} %{_target_cpu}...
 
-    perl -p -i -e "s/^EXTRAVERSION.*/EXTRAVERSION = ${ExtraVer}/" Makefile
+    sed -i "s/^EXTRAVERSION.*/EXTRAVERSION = ${ExtraVer}/" Makefile
 
     %{make} mrproper
     cp configs/config-container .config
@@ -1116,7 +1116,7 @@ BuildContainerKernel() {
     %{make} ARCH=$Arch %{?_kernel_cc} olddefconfig > /dev/null
 
     # This ensures build-ids are unique to allow parallel debuginfo
-    perl -p -i -e "s/^CONFIG_BUILD_SALT.*/CONFIG_BUILD_SALT=\"${KernelVer}\"/" .config
+    sed -i "s/^CONFIG_BUILD_SALT.*/CONFIG_BUILD_SALT=\"${KernelVer}\"/" .config
 
     %{make} %{?container_cflags} %{?_smp_mflags} ARCH=$Arch %{?_kernel_cc} %{?sparse_mflags} || exit 1
 
@@ -1160,8 +1160,8 @@ BuildKernel() {
     echo BUILDING A KERNEL FOR ${Flavour} %{_target_cpu}...
 
     # make sure EXTRAVERSION says what we want it to say
-    perl -p -i -e "s/^EXTRAVERSION.*/EXTRAVERSION = %{?stablerev}-%{release}.%{_target_cpu}${Flavour:+.${Flavour}}/" Makefile
-    #perl -p -i -e "s/^SUBLEVEL.*/SUBLEVEL = %{base_sublevel}/" Makefile
+    sed -i "s/^EXTRAVERSION.*/EXTRAVERSION = %{?stablerev}-%{release}.%{_target_cpu}${Flavour:+.${Flavour}}/" Makefile
+    #sed -i "s/^SUBLEVEL.*/SUBLEVEL = %{base_sublevel}/" Makefile
 
     %{make} mrproper
 
@@ -1204,7 +1204,7 @@ BuildKernel() {
     %{make} ARCH=$Arch %{?_kernel_cc} olddefconfig > /dev/null
 
     # This ensures build-ids are unique to allow parallel debuginfo
-    perl -p -i -e "s/^CONFIG_BUILD_SALT.*/CONFIG_BUILD_SALT=\"${KernelVer}\"/" .config
+    sed -i "s/^CONFIG_BUILD_SALT.*/CONFIG_BUILD_SALT=\"${KernelVer}\"/" .config
 
     if [ "$Flavour" != "64k" ] && [ "$Flavour" != "64kdebug" ] && [ "$Flavour" != "osp" ]; then
        %{make} ARCH=$Arch KBUILD_SYMTYPES=y %{?_kernel_cc} %{?_smp_mflags} $MakeTarget modules %{?sparse_mflags} || exit 1
