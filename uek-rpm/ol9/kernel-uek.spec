@@ -1099,6 +1099,9 @@ BuildContainerKernel() {
     KernelImage=$2
     Flavour=$3
 
+    # Install
+    KernelVer=%{kversion}-%{release}
+    KernelDir=%{buildroot}/usr/share/kata-containers
     ExtraVer="-%{release}.container"
 
     echo BUILDING A KERNEL FOR ${Flavour} %{_target_cpu}...
@@ -1111,13 +1114,9 @@ BuildContainerKernel() {
     %{make} ARCH=$Arch %{?_kernel_cc} olddefconfig > /dev/null
 
     # This ensures build-ids are unique to allow parallel debuginfo
-    perl -p -i -e "s/^CONFIG_BUILD_SALT.*/CONFIG_BUILD_SALT=\"%{KVERREL}\"/" .config
+    perl -p -i -e "s/^CONFIG_BUILD_SALT.*/CONFIG_BUILD_SALT=\"${KernelVer}\"/" .config
 
     %{make} %{?container_cflags} %{?_smp_mflags} ARCH=$Arch %{?_kernel_cc} %{?sparse_mflags} || exit 1
-
-    # Install
-    KernelVer=%{kversion}-%{release}
-    KernelDir=%{buildroot}/usr/share/kata-containers
 
     mkdir   -p ${KernelDir}
 
@@ -1203,7 +1202,7 @@ BuildKernel() {
     %{make} ARCH=$Arch %{?_kernel_cc} olddefconfig > /dev/null
 
     # This ensures build-ids are unique to allow parallel debuginfo
-    perl -p -i -e "s/^CONFIG_BUILD_SALT.*/CONFIG_BUILD_SALT=\"%{KVERREL}\"/" .config
+    perl -p -i -e "s/^CONFIG_BUILD_SALT.*/CONFIG_BUILD_SALT=\"${KernelVer}\"/" .config
 
     if [ "$Flavour" != "64k" ] && [ "$Flavour" != "64kdebug" ] && [ "$Flavour" != "osp" ]; then
        %{make} ARCH=$Arch KBUILD_SYMTYPES=y %{?_kernel_cc} %{?_smp_mflags} $MakeTarget modules %{?sparse_mflags} || exit 1
